@@ -61,6 +61,18 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 TOKEN = '여기에-긴-토큰-입력'
 
+# 스크립트를 새 파일로 교체해도 토큰이 사라지지 않게,
+# ~/oracle-status.token 파일이 있으면 그 값을 우선 씁니다.
+# 교체 전에 기존 토큰을 이 파일에 한 줄로 넣어 두면 됩니다.
+try:
+    import os as _os
+    with open(_os.path.expanduser('~/oracle-status.token')) as _f:
+        _saved = _f.read().strip()
+    if len(_saved) >= 16:
+        TOKEN = _saved
+except Exception:
+    pass
+
 # 앱 카드에는 앞 5개만 보이므로, 시스템 기본 서비스보다
 # 직접 설치한 서비스(royal2, myapi 등)를 앞에 둡니다.
 SYSTEM_PREFIXES = (
@@ -114,6 +126,79 @@ def services():
     except Exception:
         return []
 
+def instance_logs():
+    # 오라클 인스턴스 생성 시도 로그를 보여줍니다. 파일 이름을
+    # oci*.log처럼 특정 이름으로 가정하지 않고, 홈과 /opt 아래
+    # 두 단계까지의 .log 파일 중 이름에 관련 단어가 있거나
+    # 최근 줄에 관련 단어가 있는 파일을 봅니다. systemd나
+    # cron으로 돌면 파일이 아니라 journal에 남을 수 있어
+    # journal 최근 줄도 함께 봅니다.
+    import os
+    name_keys = ('oci', 'instance', 'create', 'capacity',
+                 'ampere', 'retry', 'oracle')
+    line_keys = ('oci', 'instance', 'capacity', 'out of host',
+                 'launch', 'ampere', 'a1.flex', '생성 시도')
+    lines = []
+
+    def tail(path, limit=65536):
+        with open(path, 'rb') as f:
+            f.seek(0, 2)
+            size = f.tell()
+            f.seek(max(0, size - limit))
+            return f.read().decode(errors='ignore').splitlines()
+
+    roots = [os.path.expanduser('~'), '/opt']
+    paths = []
+    for root in roots:
+        for dirpath, dirnames, filenames in os.walk(root):
+            depth = dirpath[len(root):].count(os.sep)
+            if depth >= 2:
+                dirnames[:] = []
+            # 숨김 폴더와 가상환경은 건너뜁니다.
+            dirnames[:] = [d for d in dirnames
+                           if not d.startswith('.') and d != 'venv'
+                           and d != '__pycache__']
+            for name in filenames:
+                if name.endswith('.log'):
+                    paths.append(os.path.join(dirpath, name))
+    # 최근에 바뀐 파일부터, 최대 30개까지만 봅니다.
+    def mtime(p):
+        try:
+            return os.path.getmtime(p)
+        except Exception:
+            return 0
+    for path in sorted(paths, key=mtime, reverse=True)[:30]:
+        base = os.path.basename(path)
+        try:
+            recent = [l.strip() for l in tail(path) if l.strip()]
+        except Exception:
+            continue
+        if any(k in base.lower() for k in name_keys):
+            picked = recent[-5:]
+        else:
+            picked = [l for l in recent[-50:]
+                      if any(k in l.lower() for k in line_keys)][-5:]
+        lines += [base + ': ' + l[:160] for l in picked]
+    try:
+        out = subprocess.check_output(
+            ['journalctl', '-n', '300', '--no-pager', '-o', 'cat'],
+            timeout=2).decode(errors='ignore')
+        hits = [l.strip() for l in out.splitlines()
+                if any(k in l.lower() for k in line_keys)]
+        lines += ['journal: ' + l[:160] for l in hits[-5:]]
+    except Exception:
+        pass
+    # 같은 줄이 파일과 journal에 겹치면 한 번만 보여줍니다.
+    seen = set()
+    unique = []
+    for l in lines:
+        body = l.split(': ', 1)[-1]
+        if body in seen:
+            continue
+        seen.add(body)
+        unique.append(l)
+    return unique[-8:]
+
 def logs():
     try:
         out = subprocess.check_output(
@@ -138,6 +223,7 @@ class H(BaseHTTPRequestHandler):
             'uptime_seconds': uptime(),
             'services': services(),
             'logs': logs(),
+            'instance_logs': instance_logs(),
         }
         b = json.dumps(data).encode()
         self.send_response(200)
