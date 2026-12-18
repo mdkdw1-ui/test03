@@ -96,7 +96,10 @@ val name = it.removeSuffix(".service")
 }
 } else ""
 
-logsText.text = if (status.logs.isNotEmpty()) {
+logsText.text = if (status.instanceLogs.isNotEmpty()) {
+"인스턴스 생성 시도 로그\n" + status.instanceLogs.joinToString("\n") { cleanLog(it) } +
+if (status.logs.isNotEmpty()) "\n\n최근 로그\n" + status.logs.take(3).joinToString("\n") { cleanLog(it) } else ""
+} else if (status.logs.isNotEmpty()) {
 "최근 로그\n" + status.logs.take(3).joinToString("\n") { cleanLog(it) }
 } else ""
 }

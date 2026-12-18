@@ -51,6 +51,11 @@ logs = o.optJSONArray("logs")?.let { arr ->
 (0 until arr.length())
 .map { arr.optString(it) }
 .filter { it.isNotBlank() }
+} ?: emptyList(),
+instanceLogs = o.optJSONArray("instance_logs")?.let { arr ->
+(0 until arr.length())
+.map { arr.optString(it) }
+.filter { it.isNotBlank() }
 } ?: emptyList()
 )
 } catch (e: Exception) {

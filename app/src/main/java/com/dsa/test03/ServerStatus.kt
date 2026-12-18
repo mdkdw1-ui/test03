@@ -9,5 +9,6 @@ val diskPercent: Double? = null,
 val uptimeSeconds: Long? = null,
 val services: List<String> = emptyList(),
 val logs: List<String> = emptyList(),
+val instanceLogs: List<String> = emptyList(),
 val error: String? = null
 )
