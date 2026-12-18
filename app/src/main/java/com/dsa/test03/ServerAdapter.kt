@@ -84,10 +84,10 @@ status.latencyMs.toString() + "ms · " + reason
 uptimeText.text = status.uptimeSeconds?.let { "업타임 " + formatUptime(it) } ?: ""
 
 val stats = mutableListOf<String>()
-status.cpuPercent?.let { stats.add("CPU " + it + "%") }
-status.memPercent?.let { stats.add("메모리 " + it + "%") }
-status.diskPercent?.let { stats.add("디스크 " + it + "%") }
-statsText.text = stats.joinToString(" · ")
+status.cpuPercent?.let { stats.add("CPU      " + bar(it) + " " + it + "%") }
+status.memPercent?.let { stats.add("메모리  " + bar(it) + " " + it + "%") }
+status.diskPercent?.let { stats.add("디스크  " + bar(it) + " " + it + "%") }
+statsText.text = stats.joinToString("\n")
 
 servicesText.text = if (status.services.isNotEmpty()) {
 "실행 서비스\n" + status.services.take(8).joinToString("\n") { "· " + it.removeSuffix(".service") }
@@ -97,6 +97,11 @@ logsText.text = if (status.logs.isNotEmpty()) {
 "최근 로그\n" + status.logs.take(3).joinToString("\n") { cleanLog(it) }
 } else ""
 }
+}
+
+private fun bar(percent: Double): String {
+val filled = (percent / 10).toInt().coerceIn(0, 10)
+return "█".repeat(filled) + "░".repeat(10 - filled)
 }
 
 private fun cleanLog(line: String): String {
