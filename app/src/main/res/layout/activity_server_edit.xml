@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/rootLayout" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
+
+<TextView android:id="@+id/editTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="서버 추가" android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="이름" />
+
+<EditText android:id="@+id/nameEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="예: 메인 오라클" android:inputType="text" />
+
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="주소 (IP 또는 도메인)" />
+
+<EditText android:id="@+id/hostEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="예: 192.168.0.10 또는 example.com" android:inputType="textUri" />
+
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="포트" />
+
+<EditText android:id="@+id/portEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="8088" android:inputType="number" />
+
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="상태 조회 경로" />
+
+<EditText android:id="@+id/pathEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="/status" android:inputType="text" />
+
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:orientation="horizontal">
+
+<Button android:id="@+id/cancelButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="취소" />
+
+<Button android:id="@+id/saveButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:text="저장" />
+</LinearLayout>
+</LinearLayout>
