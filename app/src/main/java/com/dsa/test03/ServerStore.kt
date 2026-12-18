@@ -19,7 +19,8 @@ id = o.optString("id"),
 name = o.optString("name"),
 host = o.optString("host"),
 port = o.optInt("port", 80),
-path = o.optString("path", "/status")
+path = o.optString("path", "/status"),
+token = o.optString("token")
 )
 }
 } catch (e: Exception) {
@@ -36,6 +37,7 @@ put("name", s.name)
 put("host", s.host)
 put("port", s.port)
 put("path", s.path)
+put("token", s.token)
 })
 }
 prefs.edit().putString("list", arr.toString()).apply()

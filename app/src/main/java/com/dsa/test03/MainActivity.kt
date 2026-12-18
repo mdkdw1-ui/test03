@@ -141,6 +141,7 @@ putExtra(ServerEditActivity.EXTRA_NAME, config.name)
 putExtra(ServerEditActivity.EXTRA_HOST, config.host)
 putExtra(ServerEditActivity.EXTRA_PORT, config.port)
 putExtra(ServerEditActivity.EXTRA_PATH, config.path)
+putExtra(ServerEditActivity.EXTRA_TOKEN, config.token)
 }
 startActivity(intent)
 }

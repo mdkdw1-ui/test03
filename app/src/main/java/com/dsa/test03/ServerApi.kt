@@ -15,6 +15,7 @@ connectTimeout = 5000
 readTimeout = 5000
 requestMethod = "GET"
 setRequestProperty("Connection", "close")
+if (config.token.isNotBlank()) setRequestProperty("X-Status-Token", config.token)
 }
 val code = conn.responseCode
 val latency = System.currentTimeMillis() - start

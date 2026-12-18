@@ -20,6 +20,10 @@
 
 <EditText android:id="@+id/pathEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="/status" android:inputType="text" />
 
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="토큰 (서버 스크립트와 같은 값)" />
+
+<EditText android:id="@+id/tokenEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="토큰 입력" android:inputType="textPassword" />
+
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:orientation="horizontal">
 
 <Button android:id="@+id/cancelButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="취소" />

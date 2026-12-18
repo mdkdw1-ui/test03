@@ -23,7 +23,7 @@ AMD Micro / RAM 1GB 환경에서도 부담이 거의 없습니다.
 
 python3 oracle-status.py 로 실행합니다. (기본 포트 8088)
 
-앱에서 서버 추가 시 경로를 /status 로 설정합니다.
+앱에서 서버 추가 시 경로를 /status 로 설정하고, 아래 스크립트의 TOKEN과 같은 값을 토큰 칸에 입력합니다. 토큰이 다르면 401로 거부됩니다.
 
 [systemd 서비스 등록 예시]
 /etc/systemd/system/oracle-status.service 파일:
@@ -60,6 +60,7 @@ import json, time, shutil, subprocess
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 START = time.time()
+TOKEN = '여기에-긴-토큰-입력'
 
 def read_cpu():
 with open('/proc/stat') as f:
@@ -108,6 +109,8 @@ return []
 
 class H(BaseHTTPRequestHandler):
 def do_GET(self):
+if self.headers.get('X-Status-Token') != TOKEN:
+self.send_response(401); self.end_headers(); return
 data = {
 'online': True,
 'cpu_percent': cpu(),

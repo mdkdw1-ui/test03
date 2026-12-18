@@ -19,6 +19,7 @@ const val EXTRA_NAME = "name"
 const val EXTRA_HOST = "host"
 const val EXTRA_PORT = "port"
 const val EXTRA_PATH = "path"
+const val EXTRA_TOKEN = "token"
 }
 
 private lateinit var store: ServerStore
@@ -36,6 +37,7 @@ val nameEdit = findViewById<EditText>(R.id.nameEdit)
 val hostEdit = findViewById<EditText>(R.id.hostEdit)
 val portEdit = findViewById<EditText>(R.id.portEdit)
 val pathEdit = findViewById<EditText>(R.id.pathEdit)
+val tokenEdit = findViewById<EditText>(R.id.tokenEdit)
 val saveBtn = findViewById<Button>(R.id.saveButton)
 val cancelBtn = findViewById<Button>(R.id.cancelButton)
 
@@ -46,6 +48,7 @@ nameEdit.setText(intent.getStringExtra(EXTRA_NAME) ?: "")
 hostEdit.setText(intent.getStringExtra(EXTRA_HOST) ?: "")
 portEdit.setText(intent.getIntExtra(EXTRA_PORT, 8088).toString())
 pathEdit.setText(intent.getStringExtra(EXTRA_PATH) ?: "/status")
+tokenEdit.setText(intent.getStringExtra(EXTRA_TOKEN) ?: "")
 } else {
 titleView.text = "서버 추가"
 portEdit.setText("8088")
@@ -57,6 +60,7 @@ val name = nameEdit.text.toString().trim()
 val host = hostEdit.text.toString().trim()
 val port = portEdit.text.toString().trim().toIntOrNull()
 val path = pathEdit.text.toString().trim().ifBlank { "/status" }
+val token = tokenEdit.text.toString().trim()
 
 if (name.isBlank() || host.isBlank()) {
 Toast.makeText(this, "이름과 주소를 입력하세요", Toast.LENGTH_SHORT).show()
@@ -72,7 +76,8 @@ id = editId ?: UUID.randomUUID().toString(),
 name = name,
 host = host,
 port = port,
-path = path
+path = path,
+token = token
 )
 if (editId != null) store.update(cfg) else store.add(cfg)
 setResult(RESULT_OK)
