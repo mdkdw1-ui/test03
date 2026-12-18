@@ -84,13 +84,16 @@ status.latencyMs.toString() + "ms · " + reason
 uptimeText.text = status.uptimeSeconds?.let { "업타임 " + formatUptime(it) } ?: ""
 
 val stats = mutableListOf<String>()
-status.cpuPercent?.let { stats.add("CPU      " + bar(it) + " " + it + "%") }
-status.memPercent?.let { stats.add("메모리  " + bar(it) + " " + it + "%") }
-status.diskPercent?.let { stats.add("디스크  " + bar(it) + " " + it + "%") }
+status.cpuPercent?.let { stats.add("CPU      " + bar(it) + " " + it + "%  " + level(it)) }
+status.memPercent?.let { stats.add("메모리  " + bar(it) + " " + it + "%  " + level(it)) }
+status.diskPercent?.let { stats.add("디스크  " + bar(it) + " " + it + "%  " + level(it)) }
 statsText.text = stats.joinToString("\n")
 
 servicesText.text = if (status.services.isNotEmpty()) {
-"실행 서비스\n" + status.services.take(8).joinToString("\n") { "· " + it.removeSuffix(".service") }
+"실행 프로그램\n" + status.services.take(8).joinToString("\n") {
+val name = it.removeSuffix(".service")
+"• " + name + "\n   " + describeService(name)
+}
 } else ""
 
 logsText.text = if (status.logs.isNotEmpty()) {
@@ -104,9 +107,74 @@ val filled = (percent / 10).toInt().coerceIn(0, 10)
 return "█".repeat(filled) + "░".repeat(10 - filled)
 }
 
+private fun level(percent: Double): String = when {
+percent >= 90 -> "위험"
+percent >= 75 -> "주의"
+else -> "정상"
+}
+
+private fun describeService(rawName: String): String {
+val name = rawName.lowercase()
+val known = mapOf(
+"royal2" to "내 프로그램 · 로얄매치 도우미 서버",
+"myapi" to "내 프로그램 · MyPlayer 서버",
+"innertube-service" to "내 프로그램 · MyPlayer 유튜브 연결",
+"innertube" to "내 프로그램 · MyPlayer 유튜브 연결",
+"oracle-status" to "내 프로그램 · 이 앱의 서버 상태 조회",
+"server-health" to "내 프로그램 · 서버 상태 점검과 알림",
+"docker" to "컨테이너 실행과 관리",
+"containerd" to "도커 컨테이너 실행 기반",
+"dnsmasq" to "DNS 이름 풀이와 주소 배정",
+"fail2ban" to "로그인 공격 IP 자동 차단",
+"fleet-telemetry" to "서버 모니터링 정보 전송",
+"iscsid" to "iSCSI 네트워크 디스크 연결",
+"rpcbind" to "RPC 서비스 연결 중개",
+"ssh" to "SSH 원격 접속",
+"sshd" to "SSH 원격 접속",
+"cron" to "정해진 시간에 작업 실행",
+"nginx" to "웹 서버",
+"apache2" to "웹 서버",
+"mysql" to "데이터베이스",
+"mariadb" to "데이터베이스",
+"postgresql" to "데이터베이스",
+"redis-server" to "캐시 데이터베이스",
+"mongodb" to "데이터베이스",
+"ufw" to "방화벽",
+"dbus" to "프로그램끼리 메시지 전달",
+"systemd-journald" to "시스템 로그 기록",
+"systemd-logind" to "로그인 세션 관리",
+"systemd-udevd" to "장치 인식과 관리",
+"systemd-networkd" to "네트워크 연결 관리",
+"systemd-resolved" to "DNS 이름 풀이",
+"snapd" to "Snap 프로그램 관리",
+"rsyslog" to "시스템 로그 기록",
+"unattended-upgrades" to "보안 업데이트 자동 설치",
+"multipathd" to "디스크 다중 경로 관리",
+"oracle-cloud-agent" to "오라클 클라우드 관리 에이전트",
+"tailscaled" to "Tailscale 가상 네트워크",
+"openvpn" to "VPN 연결",
+"postfix" to "메일 발송",
+"dovecot" to "메일 수신",
+"php-fpm" to "PHP 웹 프로그램 실행"
+)
+known[name]?.let { return it }
+return when {
+name.contains("health") -> "상태 점검 프로그램"
+name.contains("status") -> "상태 조회 프로그램"
+name.contains("telemetry") -> "모니터링 정보 전송"
+name.contains("agent") -> "관리 에이전트"
+name.contains("proxy") -> "연결 중개 프로그램"
+name.contains("backup") -> "백업 프로그램"
+else -> "설명 없음 · 직접 설치했거나 시스템 프로그램"
+}
+}
+
 private fun cleanLog(line: String): String {
-val noAnsi = line.replace(Regex("\u001B\\[[0-9;]*m"), "")
-return if (noAnsi.length > 120) noAnsi.take(120) + "…" else noAnsi
+var text = line.replace(Regex("\u001B\\[[0-9;]*[A-Za-z]"), "")
+text = text.replace(Regex("\\[[0-9;]*m"), "")
+text = text.replace(Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z?\\s*"), "")
+text = text.replace(Regex("\\s+"), " ").trim()
+return if (text.length > 100) text.take(100) + "…" else text
 }
 
 private fun formatUptime(sec: Long): String {
