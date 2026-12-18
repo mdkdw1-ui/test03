@@ -70,16 +70,14 @@ statusBadge.text = "오프라인"
 statusBadge.setBackgroundResource(R.drawable.badge_offline)
 }
 
-latencyText.text = "${status.latencyMs}ms"
+latencyText.text = status.latencyMs.toString() + "ms"
 
-uptimeText.text = status.uptimeSeconds?.let { "업타임 ${formatUptime(it)}" } ?: ""
+uptimeText.text = status.uptimeSeconds?.let { "업타임 " + formatUptime(it) } ?: ""
 
-val stats = buildList {
-status.cpuPercent?.let { add("CPU 
-메모리
-{it}%") }
-status.diskPercent?.let { add("디스크 ${it}%") }
-}
+val stats = mutableListOf<String>()
+status.cpuPercent?.let { stats.add("CPU " + it + "%") }
+status.memPercent?.let { stats.add("메모리 " + it + "%") }
+status.diskPercent?.let { stats.add("디스크 " + it + "%") }
 statsText.text = stats.joinToString(" · ")
 
 servicesText.text = if (status.services.isNotEmpty()) {
@@ -96,29 +94,10 @@ private fun formatUptime(sec: Long): String {
 val d = sec / 86400
 val h = (sec % 86400) / 3600
 val m = (sec % 3600) / 60
-return buildString {
-if (d > 0) append("
-𝑑
-일
-"
-)
-𝑖
-𝑓
-(
-ℎ
->
-0
-)
-𝑎
-𝑝
-𝑝
-𝑒
-𝑛
-𝑑
-(
-"
-d일")if(h>0)append("{h}시간 ")
-append("${m}분")
-}.trim()
+val sb = StringBuilder()
+if (d > 0) sb.append(d).append("일 ")
+if (h > 0) sb.append(h).append("시간 ")
+sb.append(m).append("분")
+return sb.toString().trim()
 }
 }

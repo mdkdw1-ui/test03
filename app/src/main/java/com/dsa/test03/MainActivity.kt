@@ -148,7 +148,7 @@ startActivity(intent)
 private fun confirmDelete(config: ServerConfig) {
 AlertDialog.Builder(this)
 .setTitle("서버 삭제")
-.setMessage("'${config.name}' 서버를 삭제할까요?")
+.setMessage("'" + config.name + "' 서버를 삭제할까요?")
 .setPositiveButton("삭제") { _, _ ->
 store.delete(config.id)
 statusMap.remove(config.id)
@@ -198,23 +198,11 @@ server.id.hashCode(),
 intent,
 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 )
+val body = server.name + " (" + server.host + ":" + server.port + ") 응답 없음"
 val notif = NotificationCompat.Builder(this, CHANNEL_ID)
 .setSmallIcon(android.R.drawable.stat_sys_warning)
 .setContentTitle("서버 오프라인")
-.setContentText("
-𝑠
-𝑒
-𝑟
-𝑣
-𝑒
-𝑟
-.
-𝑛
-𝑎
-𝑚
-𝑒
-(
-server.name({server.host}:${server.port}) 응답 없음")
+.setContentText(body)
 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
 .setContentIntent(pi)
 .setAutoCancel(true)
