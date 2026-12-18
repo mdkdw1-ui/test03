@@ -33,8 +33,11 @@ Description=Oracle Status API
 After=network.target
 
 [Service]
-ExecStart=/usr/bin/python3 /opt/oracle-status.py
+User=ubuntu
+WorkingDirectory=/home/ubuntu
+ExecStart=/usr/bin/python3 /home/ubuntu/oracle-status.py
 Restart=always
+RestartSec=3
 
 [Install]
 WantedBy=multi-user.target
@@ -57,7 +60,7 @@ sudo systemctl enable --now oracle-status
 
 #!/usr/bin/env python3
 import hmac, json, shutil, subprocess, sys, time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOKEN = '여기에-긴-토큰-입력'
 
@@ -161,33 +164,51 @@ def instance_logs():
             for name in filenames:
                 if name.endswith('.log'):
                     paths.append(os.path.join(dirpath, name))
-    # 최근에 바뀐 파일부터, 최대 30개까지만 봅니다.
     def mtime(p):
         try:
             return os.path.getmtime(p)
         except Exception:
             return 0
-    for path in sorted(paths, key=mtime, reverse=True)[:30]:
+    # 이 스크립트 자신의 로그는 후보에서 뺍니다. 이름에 oracle가
+    # 들어 있어 재시작 때마다 가장 최근 파일이 되기 때문입니다.
+    paths = [p for p in paths
+             if os.path.basename(p) != 'oracle-status.log']
+    ordered = sorted(paths, key=mtime, reverse=True)
+    # 전체 로그 중 가장 최근 하나가 아니라, 인스턴스 생성과
+    # 관련된 이름의 로그 중 가장 최근 하나만 보여줍니다.
+    # 다른 프로그램 로그가 더 최근에 바뀌어도 현재 시도 로그가
+    # 가려지지 않고, 옛 로그(예: oci_arm_launcher.log)도
+    # 새 로그(예: oci_arm.log)와 섞이지 않습니다.
+    named = [p for p in ordered
+             if any(k in os.path.basename(p).lower()
+                    for k in name_keys)]
+    candidates = named[:1] if named else ordered[:30]
+    for path in candidates:
         base = os.path.basename(path)
         try:
             recent = [l.strip() for l in tail(path) if l.strip()]
         except Exception:
             continue
-        if any(k in base.lower() for k in name_keys):
+        if named:
             picked = recent[-5:]
         else:
             picked = [l for l in recent[-50:]
                       if any(k in l.lower() for k in line_keys)][-5:]
-        lines += [base + ': ' + l[:160] for l in picked]
-    try:
-        out = subprocess.check_output(
-            ['journalctl', '-n', '300', '--no-pager', '-o', 'cat'],
-            timeout=2).decode(errors='ignore')
-        hits = [l.strip() for l in out.splitlines()
-                if any(k in l.lower() for k in line_keys)]
-        lines += ['journal: ' + l[:160] for l in hits[-5:]]
-    except Exception:
-        pass
+        if picked:
+            lines += [base + ': ' + l[:160] for l in picked]
+            break
+    # 파일에서 찾았으면 journal을 섞지 않습니다. journal의 옛
+    # 줄이 현재 현황처럼 보일 수 있기 때문입니다.
+    if not lines:
+        try:
+            out = subprocess.check_output(
+                ['journalctl', '-n', '300', '--no-pager', '-o', 'cat'],
+                timeout=2).decode(errors='ignore')
+            hits = [l.strip() for l in out.splitlines()
+                    if any(k in l.lower() for k in line_keys)]
+            lines += ['journal: ' + l[:160] for l in hits[-5:]]
+        except Exception:
+            pass
     # 같은 줄이 파일과 journal에 겹치면 한 번만 보여줍니다.
     seen = set()
     unique = []
@@ -209,6 +230,8 @@ def logs():
         return []
 
 class H(BaseHTTPRequestHandler):
+    timeout = 10  # 멈춘 연결이 서버 전체를 막지 않게
+
     def do_GET(self):
         given = self.headers.get('X-Status-Token') or ''
         if not hmac.compare_digest(given, TOKEN):
@@ -238,8 +261,9 @@ class H(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     if len(TOKEN) < 16 or TOKEN.startswith('여기에'):
         sys.exit('TOKEN 값을 긴 문자열로 바꾼 뒤 실행하세요.')
-    HTTPServer(('0.0.0.0', 8088), H).serve_forever()
-
+    ThreadingHTTPServer.daemon_threads = True
+    ThreadingHTTPServer.allow_reuse_address = True
+    ThreadingHTTPServer(('0.0.0.0', 8088), H).serve_forever()
 ※ API가 없는 서버도 등록만 하면 HTTP 응답 여부와 응답 시간만이라도 표시됩니다.
 """.trimIndent()
 
