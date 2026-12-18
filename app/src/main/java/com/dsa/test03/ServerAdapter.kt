@@ -70,7 +70,16 @@ statusBadge.text = "오프라인"
 statusBadge.setBackgroundResource(R.drawable.badge_offline)
 }
 
-latencyText.text = status.latencyMs.toString() + "ms"
+latencyText.text = if (status.online) {
+status.latencyMs.toString() + "ms"
+} else {
+val reason = when {
+status.error == "HTTP 401" -> "토큰 불일치 (401)"
+status.error != null -> status.error
+else -> "응답 없음"
+}
+status.latencyMs.toString() + "ms · " + reason
+}
 
 uptimeText.text = status.uptimeSeconds?.let { "업타임 " + formatUptime(it) } ?: ""
 
