@@ -90,13 +90,18 @@ status.diskPercent?.let { stats.add("디스크 " + it + "%") }
 statsText.text = stats.joinToString(" · ")
 
 servicesText.text = if (status.services.isNotEmpty()) {
-"실행 서비스: " + status.services.take(5).joinToString(", ")
+"실행 서비스\n" + status.services.take(8).joinToString("\n") { "· " + it.removeSuffix(".service") }
 } else ""
 
 logsText.text = if (status.logs.isNotEmpty()) {
-"최근 로그\n" + status.logs.take(3).joinToString("\n")
+"최근 로그\n" + status.logs.take(3).joinToString("\n") { cleanLog(it) }
 } else ""
 }
+}
+
+private fun cleanLog(line: String): String {
+val noAnsi = line.replace(Regex("\u001B\\[[0-9;]*m"), "")
+return if (noAnsi.length > 120) noAnsi.take(120) + "…" else noAnsi
 }
 
 private fun formatUptime(sec: Long): String {
