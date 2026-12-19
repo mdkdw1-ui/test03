@@ -1,33 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+<LinearLayout android:id="@+id/rootLayout" android:layout_width="match_parent"
+    android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+    <TextView android:id="@+id/editTitle" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="서버 추가"
+        android:textSize="26sp" android:textStyle="bold" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:text="오라클 서버의 상태 조회 정보를 입력하세요."
+        android:textColor="?attr/colorOnSurfaceVariant" android:textSize="14sp" />
 
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/rootLayout" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
-
-<TextView android:id="@+id/editTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="서버 추가" android:textAppearance="?attr/textAppearanceHeadlineSmall" />
-
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="이름" />
-
-<EditText android:id="@+id/nameEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="예: 메인 오라클" android:inputType="text" />
-
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="주소 (IP 또는 도메인)" />
-
-<EditText android:id="@+id/hostEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="예: 192.168.0.10 또는 example.com" android:inputType="textUri" />
-
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="포트" />
-
-<EditText android:id="@+id/portEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="8088" android:inputType="number" />
-
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="상태 조회 경로" />
-
-<EditText android:id="@+id/pathEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="/status" android:inputType="text" />
-
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="토큰 (서버 스크립트와 같은 값)" />
-
-<EditText android:id="@+id/tokenEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="토큰 입력" android:inputType="textPassword" />
-
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:orientation="horizontal">
-
-<Button android:id="@+id/cancelButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="취소" />
-
-<Button android:id="@+id/saveButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:text="저장" />
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:hint="이름" app:boxCornerRadiusTopStart="14dp"
+        app:boxCornerRadiusTopEnd="14dp" app:boxCornerRadiusBottomStart="14dp" app:boxCornerRadiusBottomEnd="14dp">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/nameEdit"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="예: 메인 오라클" android:inputType="text" android:textSize="16sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:hint="주소 (IP 또는 도메인)" app:boxCornerRadiusTopStart="14dp"
+        app:boxCornerRadiusTopEnd="14dp" app:boxCornerRadiusBottomStart="14dp" app:boxCornerRadiusBottomEnd="14dp">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/hostEdit"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="예: 192.168.0.10 또는 example.com" android:inputType="textUri" android:textSize="16sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:hint="포트" app:boxCornerRadiusTopStart="14dp"
+        app:boxCornerRadiusTopEnd="14dp" app:boxCornerRadiusBottomStart="14dp" app:boxCornerRadiusBottomEnd="14dp">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/portEdit"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="8088" android:inputType="number" android:textSize="16sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:hint="상태 조회 경로" app:boxCornerRadiusTopStart="14dp"
+        app:boxCornerRadiusTopEnd="14dp" app:boxCornerRadiusBottomStart="14dp" app:boxCornerRadiusBottomEnd="14dp">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/pathEdit"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="/status" android:inputType="text" android:textSize="16sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:hint="토큰 (서버 스크립트와 같은 값)" app:boxCornerRadiusTopStart="14dp"
+        app:boxCornerRadiusTopEnd="14dp" app:boxCornerRadiusBottomStart="14dp" app:boxCornerRadiusBottomEnd="14dp">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/tokenEdit"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="토큰 입력" android:inputType="textPassword" android:textSize="16sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="26dp" android:orientation="horizontal">
+        <com.google.android.material.button.MaterialButton android:id="@+id/cancelButton"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="취소" app:cornerRadius="14dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/saveButton"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_marginStart="10dp" android:layout_weight="1"
+            android:text="저장" app:cornerRadius="14dp" />
+    </LinearLayout>
 </LinearLayout>
-</LinearLayout>
+</ScrollView>

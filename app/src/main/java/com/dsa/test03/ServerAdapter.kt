@@ -4,7 +4,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Color
 import android.widget.TextView
+import android.widget.Toast
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import androidx.recyclerview.widget.RecyclerView
 
 class ServerAdapter(
@@ -38,40 +44,72 @@ private val nameText = itemView.findViewById<TextView>(R.id.nameText)
 private val statusBadge = itemView.findViewById<TextView>(R.id.statusBadge)
 private val latencyText = itemView.findViewById<TextView>(R.id.latencyText)
 private val uptimeText = itemView.findViewById<TextView>(R.id.uptimeText)
-private val statsText = itemView.findViewById<TextView>(R.id.statsText)
+private val hostText = itemView.findViewById<TextView>(R.id.hostText)
+private val cpuRow = itemView.findViewById<View>(R.id.cpuRow)
+private val memRow = itemView.findViewById<View>(R.id.memRow)
+private val diskRow = itemView.findViewById<View>(R.id.diskRow)
+private val cpuValue = itemView.findViewById<TextView>(R.id.cpuValue)
+private val memValue = itemView.findViewById<TextView>(R.id.memValue)
+private val diskValue = itemView.findViewById<TextView>(R.id.diskValue)
+private val cpuBar = itemView.findViewById<LinearProgressIndicator>(R.id.cpuBar)
+private val memBar = itemView.findViewById<LinearProgressIndicator>(R.id.memBar)
+private val diskBar = itemView.findViewById<LinearProgressIndicator>(R.id.diskBar)
+private val servicesTitle = itemView.findViewById<TextView>(R.id.servicesTitle)
+private val logsTitle = itemView.findViewById<TextView>(R.id.logsTitle)
 private val servicesText = itemView.findViewById<TextView>(R.id.servicesText)
 private val logsText = itemView.findViewById<TextView>(R.id.logsText)
 
 fun bind(config: ServerConfig, status: ServerStatus?) {
 nameText.text = config.name
+hostText.text = config.host + ":" + config.port + config.path
 itemView.findViewById<Button>(R.id.refreshButton)
 .setOnClickListener { onRefresh(config) }
 itemView.findViewById<Button>(R.id.editButton)
 .setOnClickListener { onEdit(config) }
 itemView.findViewById<Button>(R.id.deleteButton)
 .setOnClickListener { onDelete(config) }
+itemView.findViewById<Button>(R.id.copyButton)
+.setOnClickListener {
+val sb = StringBuilder()
+sb.append(config.name).append(" ").append(config.host).append(":").append(config.port).append(config.path)
+if (status != null) {
+sb.append("\n").append(if (status.online) "온라인" else "오프라인").append(" · ").append(status.latencyMs).append("ms")
+status.cpuPercent?.let { sb.append("\nCPU ").append(it).append("%") }
+status.memPercent?.let { sb.append("\n메모리 ").append(it).append("%") }
+status.diskPercent?.let { sb.append("\n디스크 ").append(it).append("%") }
+if (servicesText.text.isNotBlank()) sb.append("\n\n").append(servicesText.text)
+if (logsText.text.isNotBlank()) sb.append("\n\n").append(logsText.text)
+}
+val cm = itemView.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+cm.setPrimaryClip(ClipData.newPlainText("server", sb.toString()))
+Toast.makeText(itemView.context, "복사했습니다", Toast.LENGTH_SHORT).show()
+}
 
 if (status == null) {
-statusBadge.text = "조회 중"
+statusBadge.text = "● 조회 중"
 statusBadge.setBackgroundResource(R.drawable.badge_checking)
 latencyText.text = "응답 대기중..."
 uptimeText.text = ""
-statsText.text = ""
-servicesText.text = ""
-logsText.text = ""
+cpuRow.visibility = View.GONE
+memRow.visibility = View.GONE
+diskRow.visibility = View.GONE
+servicesTitle.visibility = View.GONE
+servicesText.visibility = View.GONE
+logsTitle.visibility = View.GONE
+logsText.visibility = View.GONE
 return
 }
 
 if (status.online) {
-statusBadge.text = "온라인"
+statusBadge.text = "● 온라인"
 statusBadge.setBackgroundResource(R.drawable.badge_online)
 } else {
-statusBadge.text = "오프라인"
+statusBadge.text = "● 오프라인"
 statusBadge.setBackgroundResource(R.drawable.badge_offline)
 }
 
 latencyText.text = if (status.online) {
-status.latencyMs.toString() + "ms"
+"응답 " + status.latencyMs.toString() + "ms"
 } else {
 val reason = when {
 status.error == "HTTP 401" -> "토큰 불일치 (401)"
@@ -83,26 +121,43 @@ status.latencyMs.toString() + "ms · " + reason
 
 uptimeText.text = status.uptimeSeconds?.let { "업타임 " + formatUptime(it) } ?: ""
 
-val stats = mutableListOf<String>()
-status.cpuPercent?.let { stats.add("CPU      " + bar(it) + " " + it + "%  " + level(it)) }
-status.memPercent?.let { stats.add("메모리  " + bar(it) + " " + it + "%  " + level(it)) }
-status.diskPercent?.let { stats.add("디스크  " + bar(it) + " " + it + "%  " + level(it)) }
-statsText.text = stats.joinToString("\n")
+bindMetric(cpuRow, cpuValue, cpuBar, status.cpuPercent)
+bindMetric(memRow, memValue, memBar, status.memPercent)
+bindMetric(diskRow, diskValue, diskBar, status.diskPercent)
 
+servicesTitle.visibility = if (status.services.isNotEmpty()) View.VISIBLE else View.GONE
+servicesText.visibility = if (status.services.isNotEmpty()) View.VISIBLE else View.GONE
 servicesText.text = if (status.services.isNotEmpty()) {
-"실행 프로그램\n" + status.services.take(8).joinToString("\n") {
+status.services.take(8).joinToString("\n") {
 val name = it.removeSuffix(".service")
 "• " + name + "\n   " + describeService(name)
 }
 } else ""
 
+logsTitle.text = if (status.instanceLogs.isNotEmpty()) "인스턴스 생성 시도 로그" else "최근 로그"
+val hasLogs = status.instanceLogs.isNotEmpty() || status.logs.isNotEmpty()
+logsTitle.visibility = if (hasLogs) View.VISIBLE else View.GONE
+logsText.visibility = if (hasLogs) View.VISIBLE else View.GONE
 logsText.text = if (status.instanceLogs.isNotEmpty()) {
-"인스턴스 생성 시도 로그\n" + status.instanceLogs.joinToString("\n") { cleanLog(it) } +
+status.instanceLogs.joinToString("\n") { cleanLog(it) } +
 if (status.logs.isNotEmpty()) "\n\n최근 로그\n" + status.logs.take(3).joinToString("\n") { cleanLog(it) } else ""
 } else if (status.logs.isNotEmpty()) {
-"최근 로그\n" + status.logs.take(3).joinToString("\n") { cleanLog(it) }
+status.logs.take(3).joinToString("\n") { cleanLog(it) }
 } else ""
 }
+}
+
+private fun bindMetric(row: View, value: TextView, barView: LinearProgressIndicator, percent: Double?) {
+if (percent == null) { row.visibility = View.GONE; return }
+row.visibility = View.VISIBLE
+val p = percent.coerceIn(0.0, 100.0)
+value.text = String.format(java.util.Locale.US, "%.1f%% · %s", p, level(p))
+barView.progress = p.toInt()
+barView.setIndicatorColor(when {
+p >= 90 -> Color.parseColor("#C62828")
+p >= 75 -> Color.parseColor("#E65100")
+else -> Color.parseColor("#12805C")
+})
 }
 
 private fun bar(percent: Double): String {

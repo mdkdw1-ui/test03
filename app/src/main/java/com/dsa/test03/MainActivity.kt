@@ -33,6 +33,8 @@ private lateinit var store: ServerStore
 private lateinit var adapter: ServerAdapter
 private lateinit var recyclerView: RecyclerView
 private lateinit var emptyText: TextView
+private lateinit var summaryText: TextView
+private lateinit var lastUpdatedText: TextView
 
 private val statusMap = mutableMapOf<String, ServerStatus>()
 private val onlineMap = mutableMapOf<String, Boolean>()
@@ -56,6 +58,8 @@ requestNotificationPermission()
 store = ServerStore(this)
 recyclerView = findViewById(R.id.recyclerView)
 emptyText = findViewById(R.id.emptyText)
+summaryText = findViewById(R.id.summaryText)
+lastUpdatedText = findViewById(R.id.lastUpdatedText)
 
 adapter = ServerAdapter(
 onRefresh = { refreshOne(it) },
@@ -65,6 +69,7 @@ onDelete = { confirmDelete(it) }
 recyclerView.layoutManager = LinearLayoutManager(this)
 recyclerView.adapter = adapter
 
+findViewById<View>(R.id.refreshAllButton).setOnClickListener { refreshAll() }
 findViewById<View>(R.id.addButton).setOnClickListener {
 startActivity(Intent(this, ServerEditActivity::class.java))
 }
@@ -123,6 +128,7 @@ if (wasOnline == true && !status.online) {
 notifyOffline(server)
 }
 onlineMap[server.id] = status.online
+lastUpdatedText.text = "마지막 갱신 " + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.KOREA).format(java.util.Date()) + " · 30초마다 자동 갱신"
 updateAdapter(store.loadAll())
 }
 }
@@ -132,6 +138,15 @@ private fun updateAdapter(servers: List<ServerConfig>) {
 emptyText.visibility = if (servers.isEmpty()) View.VISIBLE else View.GONE
 recyclerView.visibility = if (servers.isEmpty()) View.GONE else View.VISIBLE
 adapter.submit(servers.map { it to statusMap[it.id] })
+val online = servers.count { statusMap[it.id]?.online == true }
+val checked = servers.count { statusMap.containsKey(it.id) }
+summaryText.text = when {
+servers.isEmpty() -> "등록된 서버가 없습니다"
+checked < servers.size -> "확인 중 · 온라인 " + online + " / " + servers.size
+online == servers.size -> "● 모두 온라인 · " + online + " / " + servers.size
+online == 0 -> "● 모두 오프라인 · 0 / " + servers.size
+else -> "● 온라인 " + online + " / " + servers.size + " · 오프라인 " + (servers.size - online)
+}
 }
 
 private fun openEdit(config: ServerConfig) {

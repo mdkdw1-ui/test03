@@ -1,28 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:pathData="M38,38 L26,54 L38,70"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="6.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M70,38 L82,54 L70,70"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="6.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M59,33 L49,75"
-        android:strokeColor="#38BDF8"
-        android:strokeWidth="6.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- coral cloud arc -->
+    <path android:pathData="M34,34 a7,7 0 0,1 6,-7 a20,14 0 0,1 28,0 a7,7 0 0,1 6,7 z"
+        android:fillColor="#FF7A59" />
+    <!-- server units -->
+    <path android:pathData="M28,42 h52 a5,5 0 0,1 5,5 v7 a5,5 0 0,1 -5,5 h-52 a5,5 0 0,1 -5,-5 v-7 a5,5 0 0,1 5,-5 z"
+        android:fillColor="#12295E" android:strokeColor="#22C3E6" android:strokeWidth="2.4" />
+    <path android:pathData="M28,63 h52 a5,5 0 0,1 5,5 v7 a5,5 0 0,1 -5,5 h-52 a5,5 0 0,1 -5,-5 v-7 a5,5 0 0,1 5,-5 z"
+        android:fillColor="#12295E" android:strokeColor="#22C3E6" android:strokeWidth="2.4" />
+    <!-- status dots -->
+    <path android:pathData="M32,48.5 h4 v4 h-4 z M32,69.5 h4 v4 h-4 z" android:fillColor="#22C3E6" />
+    <path android:pathData="M72,48.5 h4 v4 h-4 z M72,69.5 h4 v4 h-4 z" android:fillColor="#22C3E6" />
+    <!-- heartbeat pulse across middle -->
+    <path android:pathData="M25,60.5 L44,60.5 L49,54 L54,66 L58,60.5 L83,60.5"
+        android:strokeColor="#2BE36B" android:strokeWidth="3.2"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
 </vector>
