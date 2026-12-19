@@ -1,18 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/rootLayout" android:layout_width="match_parent"
-    android:layout_height="match_parent" android:orientation="vertical" android:padding="20dp">
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="서버 API 설치 안내" android:textSize="26sp" android:textStyle="bold" />
-    <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_marginTop="14dp" android:layout_weight="1">
-        <TextView android:id="@+id/guideText" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:background="@drawable/log_bg"
-            android:fontFamily="monospace" android:lineSpacingMultiplier="1.35"
-            android:padding="14dp" android:textColor="#D6E4FF" android:textSize="12.5sp" />
+    android:id="@+id/rootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="서버 API 설치 안내"
+        android:textColor="#EAF2FF"
+        android:textSize="26sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="v2 스크립트 · 기존 v1 서버 응답도 그대로 표시됩니다"
+        android:textColor="#9FB6DA"
+        android:textSize="13.5sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <TextView
+            android:id="@+id/guideText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/log_bg"
+            android:fontFamily="monospace"
+            android:lineSpacingMultiplier="1.35"
+            android:padding="14dp"
+            android:textColor="#D6E4FF"
+            android:textIsSelectable="true"
+            android:textSize="12.5sp" />
     </ScrollView>
-    <com.google.android.material.button.MaterialButton android:id="@+id/closeButton"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="12dp" android:text="닫기" app:cornerRadius="14dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/closeButton"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="닫기"
+            app:cornerRadius="14dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/copyGuideButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1.4"
+            android:text="안내·스크립트 복사"
+            app:cornerRadius="14dp" />
+    </LinearLayout>
 </LinearLayout>

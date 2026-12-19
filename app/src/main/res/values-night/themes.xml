@@ -1,11 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.App" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">#FF8A65</item>
-        <item name="colorOnPrimary">#2B1200</item>
-        <item name="colorSecondary">#4DD0C4</item>
-        <item name="colorSurface">#141C2E</item>
-        <item name="colorOnSurface">#E8EDF7</item>
+    <!-- 다크 네이비 대시보드 테마 (라이트/다크 모두 동일한 프리미엄 톤 유지) -->
+    <style name="Theme.App" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#38BDF8</item>
+        <item name="colorOnPrimary">#04263A</item>
+        <item name="colorPrimaryContainer">#0E3A55</item>
+        <item name="colorOnPrimaryContainer">#D6F1FF</item>
+        <item name="colorSecondary">#34D399</item>
+        <item name="colorOnSecondary">#04261A</item>
+        <item name="colorSecondaryContainer">#0D3B2E</item>
+        <item name="colorOnSecondaryContainer">#C9F7E4</item>
+        <item name="colorSurface">#111D33</item>
+        <item name="colorOnSurface">#EAF2FF</item>
+        <item name="colorSurfaceVariant">#16243E</item>
+        <item name="colorOnSurfaceVariant">#A8BBDD</item>
+        <item name="colorOutline">#2E466E</item>
+        <item name="colorOutlineVariant">#22375A</item>
+        <item name="android:colorBackground">#060B17</item>
+        <item name="android:windowBackground">@drawable/bg_app</item>
+        <item name="android:statusBarColor">#060B17</item>
+        <item name="android:navigationBarColor">#060B17</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:textColorPrimary">#EAF2FF</item>
+        <item name="android:textColorSecondary">#A8BBDD</item>
+        <item name="android:textColorHint">#7F96BF</item>
     </style>
 </resources>
