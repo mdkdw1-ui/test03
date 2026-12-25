@@ -20,8 +20,8 @@ android {
         applicationId = "com.dsa.test03"
         minSdk = 26
         targetSdk = 35
-        versionCode = 115
-        versionName = "1.15"
+        versionCode = 116
+        versionName = "1.16"
     }
 
     signingConfigs {

@@ -19,7 +19,6 @@ import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.progressindicator.LinearProgressIndicator
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -68,6 +67,10 @@ class ServerAdapter(
         private val statsText = itemView.findViewById<TextView>(R.id.statsText)
         private val loadText = itemView.findViewById<TextView>(R.id.loadText)
         private val metricPanel = itemView.findViewById<View>(R.id.metricPanel)
+        private val metricLegend = itemView.findViewById<TextView>(R.id.metricLegend)
+        private val diagPanel = itemView.findViewById<View>(R.id.diagPanel)
+        private val diagTitle = itemView.findViewById<TextView>(R.id.diagTitle)
+        private val diagHint = itemView.findViewById<TextView>(R.id.diagHint)
 
         private val cpuRow = itemView.findViewById<View>(R.id.cpuRow)
         private val memRow = itemView.findViewById<View>(R.id.memRow)
@@ -76,9 +79,9 @@ class ServerAdapter(
         private val cpuValue = itemView.findViewById<TextView>(R.id.cpuValue)
         private val memValue = itemView.findViewById<TextView>(R.id.memValue)
         private val diskValue = itemView.findViewById<TextView>(R.id.diskValue)
-        private val cpuBar = itemView.findViewById<LinearProgressIndicator>(R.id.cpuBar)
-        private val memBar = itemView.findViewById<LinearProgressIndicator>(R.id.memBar)
-        private val diskBar = itemView.findViewById<LinearProgressIndicator>(R.id.diskBar)
+        private val cpuBar = itemView.findViewById<GaugeBarView>(R.id.cpuBar)
+        private val memBar = itemView.findViewById<GaugeBarView>(R.id.memBar)
+        private val diskBar = itemView.findViewById<GaugeBarView>(R.id.diskBar)
         private val cpuSpark = itemView.findViewById<SparklineView>(R.id.cpuSpark)
         private val memSpark = itemView.findViewById<SparklineView>(R.id.memSpark)
         private val diskSpark = itemView.findViewById<SparklineView>(R.id.diskSpark)
@@ -89,6 +92,7 @@ class ServerAdapter(
         private val endpointsTitle = itemView.findViewById<TextView>(R.id.endpointsTitle)
         private val endpointsText = itemView.findViewById<TextView>(R.id.endpointsText)
         private val servicesTitle = itemView.findViewById<TextView>(R.id.servicesTitle)
+        private val servicesSummary = itemView.findViewById<TextView>(R.id.servicesSummary)
         private val servicesText = itemView.findViewById<TextView>(R.id.servicesText)
         private val dockerTitle = itemView.findViewById<TextView>(R.id.dockerTitle)
         private val dockerText = itemView.findViewById<TextView>(R.id.dockerText)
@@ -123,6 +127,7 @@ class ServerAdapter(
                 Toast.makeText(itemView.context, "복사했습니다", Toast.LENGTH_SHORT).show()
             }
 
+            bindLegend()
             bindHistoryStats(stats)
 
             if (status == null) {
@@ -136,10 +141,15 @@ class ServerAdapter(
                 statusStrip.setBackgroundResource(R.drawable.strip_offline)
                 statusBadge.text = "● 오프라인"
                 statusBadge.setBackgroundResource(R.drawable.badge_offline)
+                statusBadge.setTextColor(COLOR_BADGE_OFFLINE)
                 card.strokeColor = Color.parseColor("#9F2A2A")
                 card.strokeWidth = (1.5f * density).roundToInt()
-                latencyText.text = status.latencyMs.toString() + "ms · " + StatusLogic.errorReason(status.error)
-                latencyText.setTextColor(Color.parseColor("#FCA5A5"))
+                latencyText.text = StatusLogic.errorReason(status.error) + " · " + status.latencyMs + "ms"
+                latencyText.setTextColor(COLOR_TEXT_DANGER)
+                val diagnosis = StatusLogic.diagnose(status.error)
+                diagPanel.visibility = View.VISIBLE
+                diagTitle.text = "진단 · " + diagnosis.title
+                diagHint.text = diagnosis.hint
             } else {
                 val danger = status.hasDanger()
                 val warn = !danger && (status.hasWarning() || status.hasFailedChecks())
@@ -148,6 +158,7 @@ class ServerAdapter(
                         statusStrip.setBackgroundResource(R.drawable.strip_offline)
                         statusBadge.text = "● 위험"
                         statusBadge.setBackgroundResource(R.drawable.badge_offline)
+                        statusBadge.setTextColor(COLOR_BADGE_OFFLINE)
                         card.strokeColor = Color.parseColor("#9F2A2A")
                         card.strokeWidth = (1.5f * density).roundToInt()
                     }
@@ -155,6 +166,7 @@ class ServerAdapter(
                         statusStrip.setBackgroundResource(R.drawable.strip_warn)
                         statusBadge.text = "● 주의"
                         statusBadge.setBackgroundResource(R.drawable.badge_warn)
+                        statusBadge.setTextColor(COLOR_BADGE_WARN)
                         card.strokeColor = Color.parseColor("#8A5A12")
                         card.strokeWidth = (1.5f * density).roundToInt()
                     }
@@ -162,12 +174,14 @@ class ServerAdapter(
                         statusStrip.setBackgroundResource(R.drawable.strip_online)
                         statusBadge.text = "● 온라인"
                         statusBadge.setBackgroundResource(R.drawable.badge_online)
+                        statusBadge.setTextColor(COLOR_BADGE_ONLINE)
                         card.strokeColor = Color.parseColor("#2A4168")
                         card.strokeWidth = density.roundToInt().coerceAtLeast(1)
                     }
                 }
+                diagPanel.visibility = View.GONE
                 latencyText.text = "응답 " + status.latencyMs + "ms"
-                latencyText.setTextColor(Color.parseColor("#EAF2FF"))
+                latencyText.setTextColor(0xFFEAF2FF.toInt())
                 uptimeText.text = status.uptimeSeconds?.let { "업타임 " + StatusLogic.formatUptime(it) } ?: ""
             }
             if (!status.online) uptimeText.text = ""
@@ -201,13 +215,13 @@ class ServerAdapter(
             val cpuHist = HistoryLogic.cpuSeries(history)
             val memHist = HistoryLogic.memSeries(history)
             val diskHist = HistoryLogic.diskSeries(history)
-            bindMetric(cpuRow, cpuValue, cpuBar, cpuSpark, status.cpuPercent, cpuHist)
-            bindMetric(memRow, memValue, memBar, memSpark, status.memPercent, memHist)
-            bindMetric(diskRow, diskValue, diskBar, diskSpark, status.diskPercent, diskHist)
+            bindMetric(cpuRow, cpuValue, cpuBar, cpuSpark, "CPU", status.cpuPercent, cpuHist)
+            bindMetric(memRow, memValue, memBar, memSpark, "메모리", status.memPercent, memHist)
+            bindMetric(diskRow, diskValue, diskBar, diskSpark, "디스크", status.diskPercent, diskHist)
             bindNetwork(status, history)
 
-            // --- 엔드포인트 ---
-            val endpoints = status.endpoints
+            // --- 엔드포인트 (실패한 것 먼저) ---
+            val endpoints = StatusLogic.sortEndpoints(status.endpoints)
             if (status.online && endpoints.isNotEmpty()) {
                 endpointsTitle.visibility = View.VISIBLE
                 endpointsText.visibility = View.VISIBLE
@@ -217,22 +231,40 @@ class ServerAdapter(
                 endpointsText.visibility = View.GONE
             }
 
-            // --- 실행 서비스 ---
+            // --- 실행 서비스 (실패 → 재시작 중 → 실행 → 중지 순) ---
+            val sortedServices = StatusLogic.sortServiceStates(status.serviceStates)
             val hasServices = status.online && (status.serviceStates.isNotEmpty() || status.services.isNotEmpty())
             if (hasServices) {
                 servicesTitle.visibility = View.VISIBLE
+                servicesSummary.visibility = View.VISIBLE
                 servicesText.visibility = View.VISIBLE
-                servicesText.text = buildServicesText(status)
+                if (sortedServices.isNotEmpty()) {
+                    val shownCount = minOf(sortedServices.size, MAX_SERVICES_SHOWN)
+                    val summary = StatusLogic.serviceSummary(sortedServices)
+                    servicesSummary.text = if (sortedServices.size > shownCount) {
+                        summary + " · " + shownCount + "개 표시"
+                    } else {
+                        summary
+                    }
+                    servicesSummary.setTextColor(
+                        if (sortedServices.any { it.isFailed() }) COLOR_TEXT_DANGER else COLOR_MUTED
+                    )
+                } else {
+                    servicesSummary.text = "서비스 " + minOf(status.services.size, MAX_V1_SERVICES_SHOWN) + "개"
+                    servicesSummary.setTextColor(COLOR_MUTED)
+                }
+                servicesText.text = buildServicesText(status, sortedServices)
             } else {
                 servicesTitle.visibility = View.GONE
+                servicesSummary.visibility = View.GONE
                 servicesText.visibility = View.GONE
             }
 
-            // --- Docker ---
+            // --- Docker (재시작 중·비정상 먼저) ---
             if (status.online && status.docker.isNotEmpty()) {
                 dockerTitle.visibility = View.VISIBLE
                 dockerText.visibility = View.VISIBLE
-                dockerText.text = buildDockerText(status.docker)
+                dockerText.text = buildDockerText(StatusLogic.sortDockerContainers(status.docker))
             } else {
                 dockerTitle.visibility = View.GONE
                 dockerText.visibility = View.GONE
@@ -280,20 +312,33 @@ class ServerAdapter(
             }
         }
 
+        /** 계기판 제목 옆에 주의·위험 임계치를 항상 보여 줍니다. */
+        private fun bindLegend() {
+            val sb = SpannableStringBuilder()
+            appendStyled(sb, "▮", StatusLogic.COLOR_WARN, bold = false)
+            appendStyled(sb, " 주의 " + StatusLogic.WARN_THRESHOLD.toInt() + "%  ", COLOR_MUTED, bold = false)
+            appendStyled(sb, "▮", StatusLogic.COLOR_DANGER, bold = false)
+            appendStyled(sb, " 위험 " + StatusLogic.DANGER_THRESHOLD.toInt() + "%", COLOR_MUTED, bold = false)
+            metricLegend.text = sb
+        }
+
         private fun bindChecking() {
             statusStrip.setBackgroundResource(R.drawable.strip_checking)
             statusBadge.text = "● 조회 중"
             statusBadge.setBackgroundResource(R.drawable.badge_checking)
+            statusBadge.setTextColor(COLOR_BADGE_CHECKING)
             card.strokeColor = Color.parseColor("#2A4168")
             card.strokeWidth = density.roundToInt().coerceAtLeast(1)
             latencyText.text = "응답 대기중..."
-            latencyText.setTextColor(Color.parseColor("#BFD4FF"))
+            latencyText.setTextColor(0xFFBFD4FF.toInt())
             uptimeText.text = ""
             loadText.visibility = View.GONE
+            diagPanel.visibility = View.GONE
             metricPanel.visibility = View.GONE
             endpointsTitle.visibility = View.GONE
             endpointsText.visibility = View.GONE
             servicesTitle.visibility = View.GONE
+            servicesSummary.visibility = View.GONE
             servicesText.visibility = View.GONE
             dockerTitle.visibility = View.GONE
             dockerText.visibility = View.GONE
@@ -322,8 +367,9 @@ class ServerAdapter(
         private fun bindMetric(
             row: View,
             valueView: TextView,
-            barView: LinearProgressIndicator,
+            barView: GaugeBarView,
             sparkView: SparklineView,
+            label: String,
             percent: Double?,
             series: List<Float>
         ) {
@@ -337,8 +383,8 @@ class ServerAdapter(
             val color = StatusLogic.levelColor(level)
             valueView.text = StatusLogic.formatPercent(p) + " · " + StatusLogic.levelLabel(level)
             valueView.setTextColor(color)
-            barView.setIndicatorColor(color)
-            barView.setProgressCompat(p.roundToInt(), true)
+            barView.setProgress(p.toFloat(), color)
+            barView.contentDescription = label + " " + valueView.text
             if (series.isEmpty()) {
                 sparkView.visibility = View.GONE
             } else {
@@ -346,7 +392,8 @@ class ServerAdapter(
                 sparkView.setSeries(
                     listOf(SparklineView.Series(series, color, fill = true)),
                     maxValue = 100f,
-                    threshold = StatusLogic.DANGER_THRESHOLD.toFloat()
+                    threshold = StatusLogic.DANGER_THRESHOLD.toFloat(),
+                    warnThreshold = StatusLogic.WARN_THRESHOLD.toFloat()
                 )
             }
         }
@@ -433,16 +480,10 @@ class ServerAdapter(
             return sb
         }
 
-        private fun buildServicesText(status: ServerStatus): CharSequence {
+        private fun buildServicesText(status: ServerStatus, sortedServices: List<ServiceState>): CharSequence {
             val sb = SpannableStringBuilder()
-            if (status.serviceStates.isNotEmpty()) {
-                val shown = status.serviceStates.sortedBy {
-                    when {
-                        it.isFailed() -> 0
-                        it.isRunning() -> 1
-                        else -> 2
-                    }
-                }.take(10)
+            if (sortedServices.isNotEmpty()) {
+                val shown = sortedServices.take(MAX_SERVICES_SHOWN)
                 shown.forEachIndexed { idx, svc ->
                     if (idx > 0) sb.append("\n")
                     appendDot(sb, StatusLogic.serviceStateColor(svc))
@@ -453,8 +494,13 @@ class ServerAdapter(
                     sb.append("\n   ")
                     appendStyled(sb, desc, StatusLogic.COLOR_MUTED, bold = false)
                 }
+                val overflow = sortedServices.size - shown.size
+                if (overflow > 0) {
+                    sb.append("\n")
+                    appendStyled(sb, "… 외 " + overflow + "개 (전체 " + sortedServices.size + "개)", StatusLogic.COLOR_MUTED, bold = false)
+                }
             } else {
-                status.services.take(8).forEachIndexed { idx, raw ->
+                status.services.take(MAX_V1_SERVICES_SHOWN).forEachIndexed { idx, raw ->
                     if (idx > 0) sb.append("\n")
                     val name = raw.removeSuffix(".service")
                     appendStyled(sb, "• " + name, StatusLogic.COLOR_TEXT, bold = true)
@@ -467,7 +513,7 @@ class ServerAdapter(
 
         private fun buildDockerText(containers: List<DockerContainer>): CharSequence {
             val sb = SpannableStringBuilder()
-            containers.take(10).forEachIndexed { idx, c ->
+            containers.take(MAX_CONTAINERS_SHOWN).forEachIndexed { idx, c ->
                 if (idx > 0) sb.append("\n")
                 appendDot(sb, StatusLogic.dockerStateColor(c))
                 appendStyled(sb, c.name, StatusLogic.COLOR_TEXT, bold = true)
@@ -485,7 +531,7 @@ class ServerAdapter(
         }
 
         private fun buildPortsText(ports: List<ListeningPort>): String {
-            return ports.take(20).joinToString("  ·  ") { p ->
+            return ports.take(MAX_PORTS_SHOWN).joinToString("  ·  ") { p ->
                 val label = p.name.ifBlank { p.process }
                 if (label.isBlank()) ":" + p.port else ":" + p.port + " " + label
             }
@@ -505,8 +551,12 @@ class ServerAdapter(
             }
             if (status != null) {
                 sb.append("\n").append(if (status.online) "온라인" else "오프라인").append(" · ").append(status.latencyMs).append("ms")
-                if (!status.online) sb.append(" · ").append(StatusLogic.errorReason(status.error))
-                status.uptimeSeconds?.let { sb.append("\n업타임 ").append(StatusLogic.formatUptime(it)) }
+                if (!status.online) {
+                    val d = StatusLogic.diagnose(status.error)
+                    sb.append(" · ").append(d.title)
+                    sb.append("\n진단: ").append(d.hint)
+                }
+                status.uptimeSeconds?.takeIf { status.online }?.let { sb.append("\n업타임 ").append(StatusLogic.formatUptime(it)) }
                 status.cpuPercent?.let { sb.append("\nCPU ").append(StatusLogic.metricSummary(it)) }
                 status.memPercent?.let { sb.append("\n메모리 ").append(StatusLogic.metricSummary(it)) }
                 status.diskPercent?.let { sb.append("\n디스크 ").append(StatusLogic.metricSummary(it)) }
@@ -519,17 +569,19 @@ class ServerAdapter(
                 }
                 if (status.endpoints.isNotEmpty()) {
                     sb.append("\n\n[엔드포인트]")
-                    status.endpoints.forEach { sb.append("\n").append(if (it.ok) "● " else "○ ").append(it.name).append(" · ").append(StatusLogic.endpointLabel(it)) }
+                    StatusLogic.sortEndpoints(status.endpoints).forEach {
+                        sb.append("\n").append(if (it.ok) "● " else "○ ").append(it.name).append(" · ").append(StatusLogic.endpointLabel(it))
+                    }
                 }
                 if (status.serviceStates.isNotEmpty()) {
-                    sb.append("\n\n[서비스]")
-                    status.serviceStates.forEach {
+                    sb.append("\n\n[서비스] ").append(StatusLogic.serviceSummary(status.serviceStates))
+                    StatusLogic.sortServiceStates(status.serviceStates).forEach {
                         sb.append("\n● ").append(it.name).append(" · ").append(StatusLogic.serviceStateLabel(it))
                     }
                 }
                 if (status.docker.isNotEmpty()) {
                     sb.append("\n\n[Docker]")
-                    status.docker.forEach {
+                    StatusLogic.sortDockerContainers(status.docker).forEach {
                         sb.append("\n● ").append(it.name).append(" · ").append(StatusLogic.dockerStateLabel(it))
                             .append(if (it.status.isNotBlank()) " · " + it.status else "")
                     }
@@ -562,5 +614,19 @@ class ServerAdapter(
                 }
             }
         }
+    }
+
+    companion object {
+        private const val MAX_SERVICES_SHOWN = 10
+        private const val MAX_V1_SERVICES_SHOWN = 8
+        private const val MAX_CONTAINERS_SHOWN = 10
+        private const val MAX_PORTS_SHOWN = 20
+
+        private val COLOR_MUTED = 0xFF8FA9CF.toInt()
+        private val COLOR_BADGE_ONLINE = 0xFFA7F3D0.toInt()
+        private val COLOR_BADGE_WARN = 0xFFFDE68A.toInt()
+        private val COLOR_BADGE_OFFLINE = 0xFFFECACA.toInt()
+        private val COLOR_BADGE_CHECKING = 0xFFBFDBFE.toInt()
+        private val COLOR_TEXT_DANGER = 0xFFFCA5A5.toInt()
     }
 }

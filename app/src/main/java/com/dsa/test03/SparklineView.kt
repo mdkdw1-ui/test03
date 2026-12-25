@@ -32,6 +32,7 @@ class SparklineView @JvmOverloads constructor(
     private var series: List<Series> = emptyList()
     private var fixedMax: Float = 0f
     private var threshold: Float? = null
+    private var warnThreshold: Float? = null
     private var autoMax: Float = 1f
 
     private val density = resources.displayMetrics.density
@@ -57,13 +58,29 @@ class SparklineView @JvmOverloads constructor(
     private val thresholdPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.1f * density
-        color = 0xB3F59E0B.toInt()
+        color = 0xCCEF4444.toInt()
         pathEffect = DashPathEffect(floatArrayOf(4f * density, 3f * density), 0f)
+    }
+    private val warnPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.0f * density
+        color = 0x99F59E0B.toInt()
+        pathEffect = DashPathEffect(floatArrayOf(2.5f * density, 3f * density), 0f)
+    }
+    private val midGridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 0.8f * density
+        color = 0x223B5A8A
     }
     private val path = Path()
     private val fillPath = Path()
 
-    fun setSeries(newSeries: List<Series>, maxValue: Float = 0f, threshold: Float? = null) {
+    fun setSeries(
+        newSeries: List<Series>,
+        maxValue: Float = 0f,
+        threshold: Float? = null,
+        warnThreshold: Float? = null
+    ) {
         val cleaned = ArrayList<Series>(newSeries.size)
         var maxSeen = 0f
         for (s in newSeries) {
@@ -79,6 +96,7 @@ class SparklineView @JvmOverloads constructor(
         series = cleaned
         fixedMax = if (maxValue > 0f) maxValue else 0f
         this.threshold = threshold
+        this.warnThreshold = warnThreshold
         autoMax = max(1f, maxSeen * 1.15f)
         contentDescription = if (cleaned.isEmpty()) null else "추이 그래프"
         invalidate()
@@ -104,12 +122,21 @@ class SparklineView @JvmOverloads constructor(
         val usableH = bottom - top
         if (usableW <= 1f || usableH <= 1f) return
 
-        // 바닥 기준선
+        // 바닥 기준선과 가운데 안내선
         canvas.drawLine(left, bottom, right, bottom, baselinePaint)
-
-        // 임계치 점선 (0~100% 같은 고정 스케일에서만)
-        val thr = threshold
         val topValue = if (fixedMax > 0f) fixedMax else autoMax
+        if (fixedMax > 0f) {
+            val midY = bottom - usableH * 0.5f
+            canvas.drawLine(left, midY, right, midY, midGridPaint)
+        }
+
+        // 임계치 점선 (0~100% 같은 고정 스케일에서만): 주의=앰버, 위험=레드
+        val warnThr = warnThreshold
+        if (warnThr != null && topValue > 0f && warnThr <= topValue) {
+            val y = bottom - usableH * (warnThr / topValue).coerceIn(0f, 1f)
+            canvas.drawLine(left, y, right, y, warnPaint)
+        }
+        val thr = threshold
         if (thr != null && topValue > 0f && thr <= topValue) {
             val y = bottom - usableH * (thr / topValue).coerceIn(0f, 1f)
             canvas.drawLine(left, y, right, y, thresholdPaint)
@@ -163,11 +190,13 @@ class SparklineView @JvmOverloads constructor(
             linePaint.color = s.color
             canvas.drawPath(path, linePaint)
 
+            // 마지막 값 강조 점: 진한 테두리 + 밝은 중심
+            dotPaint.color = 0xDD0B1730.toInt()
+            canvas.drawCircle(lastX, lastY, 4.0f * density, dotPaint)
             dotPaint.color = s.color
-            canvas.drawCircle(lastX, lastY, 3.1f * density, dotPaint)
-            // 점 테두리(진한 배경으로 분리감)
-            dotPaint.color = 0xCC0B1730.toInt()
-            canvas.drawCircle(lastX, lastY, 1.35f * density, dotPaint)
+            canvas.drawCircle(lastX, lastY, 2.8f * density, dotPaint)
+            dotPaint.color = 0xCCFFFFFF.toInt()
+            canvas.drawCircle(lastX, lastY, 1.0f * density, dotPaint)
         }
     }
 

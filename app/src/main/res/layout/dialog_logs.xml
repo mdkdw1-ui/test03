@@ -32,20 +32,42 @@
             android:textSize="13sp" />
     </LinearLayout>
 
-    <EditText
-        android:id="@+id/logSearchEdit"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:background="@drawable/input_bg"
-        android:hint="검색어로 필터 (예: error, myapi)"
-        android:inputType="textNoSuggestions"
-        android:maxLines="1"
-        android:padding="12dp"
-        android:singleLine="true"
-        android:textColor="#EAF2FF"
-        android:textColorHint="#7F96BF"
-        android:textSize="14sp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/logSearchEdit"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/input_bg"
+            android:hint="검색어로 필터 (예: error, myapi)"
+            android:imeOptions="actionSearch"
+            android:inputType="textNoSuggestions"
+            android:maxLines="1"
+            android:padding="12dp"
+            android:singleLine="true"
+            android:textColor="#EAF2FF"
+            android:textColorHint="#7F96BF"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/clearSearchButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="검색어 지우기"
+            android:gravity="center"
+            android:text="✕"
+            android:textColor="#9FB6DA"
+            android:textSize="16sp"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -118,6 +140,92 @@
             android:textSize="12sp" />
     </LinearLayout>
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/logLevelGroup"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            app:chipSpacingHorizontal="6dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipLevelAll"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="레벨 전체"
+                android:textColor="@color/chip_text"
+                android:textSize="11.5sp"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_bg"
+                app:chipCornerRadius="14dp"
+                app:chipStrokeColor="@color/chip_stroke"
+                app:chipStrokeWidth="1dp"
+                app:ensureMinTouchTargetSize="false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipLevelError"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="오류"
+                android:textColor="@color/chip_text"
+                android:textSize="11.5sp"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_bg"
+                app:chipCornerRadius="14dp"
+                app:chipStrokeColor="@color/chip_stroke"
+                app:chipStrokeWidth="1dp"
+                app:ensureMinTouchTargetSize="false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipLevelWarn"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="경고"
+                android:textColor="@color/chip_text"
+                android:textSize="11.5sp"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_bg"
+                app:chipCornerRadius="14dp"
+                app:chipStrokeColor="@color/chip_stroke"
+                app:chipStrokeWidth="1dp"
+                app:ensureMinTouchTargetSize="false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipLevelInfo"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="정보"
+                android:textColor="@color/chip_text"
+                android:textSize="11.5sp"
+                app:checkedIconVisible="false"
+                app:chipBackgroundColor="@color/chip_bg"
+                app:chipCornerRadius="14dp"
+                app:chipStrokeColor="@color/chip_stroke"
+                app:chipStrokeWidth="1dp"
+                app:ensureMinTouchTargetSize="false" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <TextView
+            android:id="@+id/logLevelCountsText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textColor="#8FA9CF"
+            android:textSize="11.5sp" />
+    </LinearLayout>
+
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -131,11 +239,11 @@
             android:layout_height="wrap_content"
             android:background="@drawable/log_bg"
             android:fontFamily="monospace"
-            android:lineSpacingMultiplier="1.35"
-            android:padding="12dp"
+            android:lineSpacingMultiplier="1.45"
+            android:padding="14dp"
             android:textColor="#C9F7D4"
             android:textIsSelectable="true"
-            android:textSize="12.5sp" />
+            android:textSize="13sp" />
     </ScrollView>
 
     <LinearLayout

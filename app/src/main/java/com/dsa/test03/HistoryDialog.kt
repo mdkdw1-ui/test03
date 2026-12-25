@@ -2,6 +2,9 @@ package com.dsa.test03
 
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
@@ -9,7 +12,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import java.util.Locale
 
-/** 서버별 체크 기록: 가동률·응답 시간 통계, 응답/리소스 추이 그래프, 최근 장애 구간. */
+/** 서버별 체크 기록: 가동률·응답 시간 통계 타일, 응답/리소스 추이 그래프, 최근 장애 구간. */
 object HistoryDialog {
 
     fun show(
@@ -20,6 +23,14 @@ object HistoryDialog {
         val view = LayoutInflater.from(activity).inflate(R.layout.dialog_history, null)
         val nameView = view.findViewById<TextView>(R.id.historyServerName)
         val statsView = view.findViewById<TextView>(R.id.historyStatsText)
+        val uptimeValue = view.findViewById<TextView>(R.id.histUptimeValue)
+        val uptimeSub = view.findViewById<TextView>(R.id.histUptimeSub)
+        val avgValue = view.findViewById<TextView>(R.id.histAvgValue)
+        val avgSub = view.findViewById<TextView>(R.id.histAvgSub)
+        val maxValue = view.findViewById<TextView>(R.id.histMaxValue)
+        val samplesValue = view.findViewById<TextView>(R.id.histSamplesValue)
+        val latencyLegend = view.findViewById<TextView>(R.id.latencyLegend)
+        val resourceLegend = view.findViewById<TextView>(R.id.resourceLegend)
         val latencySpark = view.findViewById<SparklineView>(R.id.latencySpark)
         val resourceSpark = view.findViewById<SparklineView>(R.id.resourceSpark)
         val incidentsView = view.findViewById<TextView>(R.id.historyIncidentsText)
@@ -29,6 +40,12 @@ object HistoryDialog {
 
         val stats = HistoryLogic.stats(history)
         if (history.isEmpty()) {
+            uptimeValue.text = "—"
+            uptimeSub.text = "기록 없음"
+            avgValue.text = "—"
+            avgSub.text = ""
+            maxValue.text = "—"
+            samplesValue.text = "0"
             statsView.text = "아직 기록이 없습니다.\n자동 갱신이 한 번 이상 지나면 추이가 여기에 쌓입니다."
         } else {
             val avg = stats.avgLatencyMs
@@ -36,21 +53,36 @@ object HistoryDialog {
             val period = if (stats.firstMs != null && stats.lastMs != null) {
                 HistoryLogic.formatSpan(stats.lastMs!! - stats.firstMs!!)
             } else "0초"
+            uptimeValue.text = String.format(Locale.US, "%.1f%%", stats.uptimePercent)
+            uptimeValue.setTextColor(StatusLogic.uptimeColor(stats.uptimePercent))
+            uptimeSub.text = "온라인 " + stats.onlineSamples + " / " + stats.samples
+            avgValue.text = if (avg != null) String.format(Locale.US, "%.0fms", avg) else "—"
+            avgSub.text = if (avg != null) "온라인 응답 기준" else "온라인 표본 없음"
+            maxValue.text = if (max != null) max.toString() + "ms" else "—"
+            samplesValue.text = stats.samples.toString()
             statsView.text = buildString {
-                append("표본 ").append(stats.samples).append("개 · 가동률 ")
-                append(String.format(Locale.US, "%.1f%%", stats.uptimePercent))
-                append(" (온라인 ").append(stats.onlineSamples).append(" / ").append(stats.samples).append(")")
-                if (avg != null && max != null) {
-                    append("\n평균 응답 ").append(String.format(Locale.US, "%.1f", avg)).append("ms")
-                    append(" · 최대 ").append(max).append("ms")
-                }
-                if (stats.firstMs != null && stats.lastMs != null) {
-                    append("\n기간 ").append(HistoryLogic.formatClock(stats.firstMs!!))
-                    append(" ~ ").append(HistoryLogic.formatClock(stats.lastMs!!))
-                    append(" (").append(period).append(")")
-                }
+                append("기간 ").append(HistoryLogic.formatClock(stats.firstMs!!))
+                append(" ~ ").append(HistoryLogic.formatClock(stats.lastMs!!))
+                append(" (").append(period).append(")")
+                append(" · 가동률 등급 ").append(StatusLogic.levelLabel(StatusLogic.uptimeLevel(stats.uptimePercent)))
+                if (stats.uptimePercent < 99.0) append(" (99% 이상 정상)")
             }
         }
+
+        latencyLegend.text = styledLegend(
+            listOf(
+                Triple("● ", StatusLogic.COLOR_INFO, false),
+                Triple("응답 시간  ", 0xFF9FB6DA.toInt(), false)
+            )
+        )
+
+        resourceLegend.text = styledLegend(
+            listOf(
+                Triple("● CPU ", StatusLogic.COLOR_INFO, false),
+                Triple("  ● 메모리 ", StatusLogic.COLOR_MEM, false),
+                Triple("  ┆ 위험 " + StatusLogic.DANGER_THRESHOLD.toInt() + "%", StatusLogic.COLOR_DANGER, false)
+            )
+        )
 
         val latencies = HistoryLogic.latencySeries(history)
         if (latencies.isEmpty()) {
@@ -71,7 +103,12 @@ object HistoryDialog {
             resourceSpark.visibility = View.GONE
         } else {
             resourceSpark.visibility = View.VISIBLE
-            resourceSpark.setSeries(resourceSeries, maxValue = 100f, threshold = StatusLogic.DANGER_THRESHOLD.toFloat())
+            resourceSpark.setSeries(
+                resourceSeries,
+                maxValue = 100f,
+                threshold = StatusLogic.DANGER_THRESHOLD.toFloat(),
+                warnThreshold = StatusLogic.WARN_THRESHOLD.toFloat()
+            )
         }
 
         val incidents = HistoryLogic.incidents(history)
@@ -86,8 +123,21 @@ object HistoryDialog {
         dialog.window?.let { w ->
             w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             val dm = activity.resources.displayMetrics
-            w.setLayout((dm.widthPixels * 0.92f).toInt(), dm.heightPixels * 82 / 100)
+            w.setLayout((dm.widthPixels * 0.94f).toInt(), dm.heightPixels * 86 / 100)
         }
         closeButton.setOnClickListener { dialog.dismiss() }
+    }
+
+    private fun styledLegend(parts: List<Triple<String, Int, Boolean>>): CharSequence {
+        val sb = SpannableStringBuilder()
+        for ((text, color, bold) in parts) {
+            val start = sb.length
+            sb.append(text)
+            sb.setSpan(ForegroundColorSpan(color), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (bold) {
+                sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        return sb
     }
 }

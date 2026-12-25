@@ -61,11 +61,20 @@ class MainActivity : AppCompatActivity() {
     private val executor = Executors.newFixedThreadPool(4)
     private var resumed = false
 
+    /** 모든 서버가 연속으로 오프라인인 라운드 수. 1 이상이면 자동 갱신 간격을 완화합니다. */
+    private var offlineRounds = 0
+    private var lastUpdatedAtMs: Long? = null
+
     private val refreshRunnable = object : Runnable {
         override fun run() {
             if (!resumed) return
+            val servers = store.loadAll()
+            val checked = servers.count { statusMap.containsKey(it.id) }
+            val online = servers.count { statusMap[it.id]?.online == true }
+            offlineRounds = PollingLogic.nextOfflineRounds(offlineRounds, checked, online)
             refreshAll()
-            handler.postDelayed(this, settings.pollIntervalMs)
+            updateStatusLine(lastUpdatedAtMs)
+            handler.postDelayed(this, PollingLogic.nextDelayMs(settings.pollIntervalMs, offlineRounds))
         }
     }
 
@@ -74,11 +83,11 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         setupInsets()
         createNotificationChannel()
-        requestNotificationPermission()
 
         store = ServerStore(this)
         historyStore = HistoryStore(this)
         settings = AppSettings(this)
+        if (settings.notificationsEnabled) requestNotificationPermission()
 
         recyclerView = findViewById(R.id.recyclerView)
         emptyText = findViewById(R.id.emptyText)
@@ -107,8 +116,10 @@ class MainActivity : AppCompatActivity() {
         recyclerView.itemAnimator = null
 
         findViewById<View>(R.id.refreshAllButton).setOnClickListener {
+            // 수동 새로고침은 완화된 간격을 풀고 원래 주기로 돌아갑니다.
+            offlineRounds = 0
             refreshAll()
-            // 수동 새로고침 뒤에는 다음 자동 갱신을 주기만큼 미룹니다.
+            updateStatusLine(lastUpdatedAtMs)
             handler.removeCallbacks(refreshRunnable)
             if (resumed) handler.postDelayed(refreshRunnable, settings.pollIntervalMs)
         }
@@ -127,6 +138,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        offlineRounds = 0
         handler.removeCallbacks(refreshRunnable)
         handler.post(refreshRunnable)
     }
@@ -161,6 +173,7 @@ class MainActivity : AppCompatActivity() {
             }
             if (ms != settings.pollIntervalMs) {
                 settings.pollIntervalMs = ms
+                offlineRounds = 0
                 lastUpdatedText.text = "자동 갱신 " + intervalLabel() + "로 변경"
                 handler.removeCallbacks(refreshRunnable)
                 if (resumed) handler.postDelayed(refreshRunnable, ms)
@@ -184,6 +197,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun intervalLabel(): String = (settings.pollIntervalMs / 1000L).toString() + "초"
+
+    /** 마지막 갱신 시각과 현재 자동 갱신 간격(완화 상태 포함)을 헤더에 표시합니다. */
+    private fun updateStatusLine(lastAtMs: Long?) {
+        val intervalPart = if (PollingLogic.isBackedOff(offlineRounds)) {
+            "연결 실패로 " + PollingLogic.delayLabel(settings.pollIntervalMs, offlineRounds) + " 간격 완화"
+        } else {
+            "자동 갱신 " + intervalLabel()
+        }
+        lastUpdatedText.text = if (lastAtMs != null) {
+            "마지막 갱신 " + SimpleDateFormat("HH:mm:ss", Locale.KOREA).format(Date(lastAtMs)) + " · " + intervalPart
+        } else {
+            intervalPart
+        }
+    }
 
     private fun setupInsets() {
         val root = findViewById<View>(R.id.rootLayout)
@@ -253,9 +280,17 @@ class MainActivity : AppCompatActivity() {
                         historyMap[server.id] = updatedHistory
                         historyStore.save(server.id, updatedHistory)
                         evaluateAlerts(server, prev, status, now)
-                        lastUpdatedText.text = "마지막 갱신 " +
-                            SimpleDateFormat("HH:mm:ss", Locale.KOREA).format(Date()) +
-                            " · " + intervalLabel() + " 자동 갱신"
+                        if (status.online) {
+                            val wasBackedOff = PollingLogic.isBackedOff(offlineRounds)
+                            offlineRounds = 0
+                            if (wasBackedOff && resumed) {
+                                // 복구되면 완화된 간격을 풀고 원래 주기로 되돌립니다.
+                                handler.removeCallbacks(refreshRunnable)
+                                handler.postDelayed(refreshRunnable, settings.pollIntervalMs)
+                            }
+                        }
+                        lastUpdatedAtMs = now
+                        updateStatusLine(now)
                         updateAdapter(latestServers)
                     }
                 } catch (e: Exception) {
@@ -361,6 +396,10 @@ class MainActivity : AppCompatActivity() {
                 historyStore.remove(config.id)
                 lastAlertAtMap.remove(config.id)
                 synchronized(netLock) { netCounters.remove(config.id) }
+                val nm = getSystemService(NotificationManager::class.java)
+                for (kind in AlertKind.values()) {
+                    nm.cancel(config.id.hashCode() * NOTIFY_ID_STRIDE + kind.ordinal)
+                }
                 updateAdapter(store.loadAll())
             }
             .setNegativeButton("취소", null)

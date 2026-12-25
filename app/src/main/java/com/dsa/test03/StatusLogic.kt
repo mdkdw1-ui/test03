@@ -100,9 +100,17 @@ object StatusLogic {
             raw == "HTTP 401" -> "토큰 불일치 (401)"
             raw.startsWith("HTTP 403") -> "접근 거부 (403)"
             raw.startsWith("HTTP 404") -> "경로 없음 (404)"
+            raw.startsWith("HTTP 429") -> "요청 과다 (429)"
+            raw == "HTTP 408" -> "응답 시간 초과"
             raw.startsWith("HTTP ") -> "서버 오류 (" + raw.removePrefix("HTTP ") + ")"
             else -> raw
         }
+    }
+
+    /** 연결 단계에서 시간이 다한 것인지, 연결 후 응답을 기다리다 다한 것인지 구분합니다. */
+    private fun isConnectTimeout(e: Throwable): Boolean {
+        val msg = e.message?.lowercase(Locale.US) ?: return false
+        return msg.contains("connect timed out") || msg.contains("failed to connect") || msg.startsWith("connect")
     }
 
     /** 네트워크 예외를 짧은 한국어 이유로 바꿉니다. */
@@ -110,7 +118,7 @@ object StatusLogic {
         if (e == null) return null
         val name = e.javaClass.simpleName
         return when (name) {
-            "SocketTimeoutException" -> "응답 시간 초과"
+            "SocketTimeoutException" -> if (isConnectTimeout(e)) "연결 시간 초과" else "응답 시간 초과"
             "UnknownHostException" -> "주소를 찾을 수 없음"
             "ConnectException" -> "연결 거부"
             "NoRouteToHostException" -> "호스트 경로 없음"
@@ -122,6 +130,180 @@ object StatusLogic {
             else -> e.message?.takeIf { it.isNotBlank() } ?: name
         }
     }
+
+    // ---------- 연결 실패 진단 ----------
+
+    enum class DiagnosisKind {
+        TIMEOUT, CONNECT_TIMEOUT, REFUSED, DNS, NETWORK, SSL, DISCONNECTED,
+        AUTH, FORBIDDEN, NOT_FOUND, SERVER_ERROR, BAD_REQUEST, UNKNOWN
+    }
+
+    /** 실패 이유(제목)와 사용자가 다음에 확인할 일(힌트). */
+    data class Diagnosis(val kind: DiagnosisKind, val title: String, val hint: String)
+
+    fun diagnose(error: String?): Diagnosis {
+        val reason = errorReason(error)
+        val kind = when {
+            reason == "응답 시간 초과" -> DiagnosisKind.TIMEOUT
+            reason == "연결 시간 초과" -> DiagnosisKind.CONNECT_TIMEOUT
+            reason == "연결 거부" -> DiagnosisKind.REFUSED
+            reason == "주소를 찾을 수 없음" -> DiagnosisKind.DNS
+            reason == "호스트 경로 없음" || reason == "포트 응답 없음" -> DiagnosisKind.NETWORK
+            reason == "보안 연결 오류" -> DiagnosisKind.SSL
+            reason == "연결이 끊김" -> DiagnosisKind.DISCONNECTED
+            reason == "토큰 불일치 (401)" -> DiagnosisKind.AUTH
+            reason == "접근 거부 (403)" -> DiagnosisKind.FORBIDDEN
+            reason == "경로 없음 (404)" -> DiagnosisKind.NOT_FOUND
+            reason.startsWith("서버 오류") || reason.startsWith("요청 과다") -> DiagnosisKind.SERVER_ERROR
+            reason == "잘못된 주소" || reason == "잘못된 요청" -> DiagnosisKind.BAD_REQUEST
+            else -> DiagnosisKind.UNKNOWN
+        }
+        val hint = when (kind) {
+            DiagnosisKind.TIMEOUT -> "서버와 연결은 됐지만 제때 응답하지 않았습니다. 서버 부하나 oracle-status가 멈추지 않았는지 확인하세요."
+            DiagnosisKind.CONNECT_TIMEOUT -> "서버 주소·포트로 연결하지 못했습니다. 서버가 켜져 있는지, 보안 그룹·방화벽에서 포트가 열려 있는지 확인하세요."
+            DiagnosisKind.REFUSED -> "이 주소·포트에서 응답을 거부했습니다. 서버에서 oracle-status가 실행 중인지 확인하세요."
+            DiagnosisKind.DNS -> "주소(도메인)를 찾을 수 없습니다. 서버 주소의 철자와 DNS 설정을 확인하세요."
+            DiagnosisKind.NETWORK -> "서버로 가는 네트워크 경로가 없습니다. 폰의 인터넷 연결(와이파이·데이터)을 확인하세요."
+            DiagnosisKind.SSL -> "보안 연결을 맺지 못했습니다. 주소와 인증서 설정을 확인하세요."
+            DiagnosisKind.DISCONNECTED -> "응답을 받는 도중 연결이 끊겼습니다. 잠시 후 다시 확인해 주세요."
+            DiagnosisKind.AUTH -> "토큰이 서버 스크립트의 TOKEN 값과 다릅니다. 서버를 수정해 토큰을 맞추세요."
+            DiagnosisKind.FORBIDDEN -> "서버가 이 요청을 거부했습니다. 방화벽이나 IP 허용 목록을 확인하세요."
+            DiagnosisKind.NOT_FOUND -> "상태 조회 경로를 찾을 수 없습니다. 경로(기본 /status)를 확인하세요."
+            DiagnosisKind.SERVER_ERROR -> "서버 스크립트가 오류를 냈습니다. 서버에서 oracle-status 로그를 확인하세요."
+            DiagnosisKind.BAD_REQUEST -> "서버 주소 형식이 올바르지 않습니다. 주소와 포트를 확인하세요."
+            DiagnosisKind.UNKNOWN -> "서버가 켜져 있고 oracle-status가 실행 중인지 확인하세요."
+        }
+        return Diagnosis(kind, reason, hint)
+    }
+
+    /** 서버 편집 화면의 연결 테스트 결과 문구. */
+    fun connectionTestText(status: ServerStatus): String {
+        if (!status.online) {
+            val d = diagnose(status.error)
+            return "연결 실패 · " + d.title + "\n" + d.hint
+        }
+        val sb = StringBuilder("연결 성공 · 응답 ").append(status.latencyMs).append("ms")
+        val metrics = ArrayList<String>(3)
+        status.cpuPercent?.let { metrics.add("CPU " + formatPercent(it)) }
+        status.memPercent?.let { metrics.add("메모리 " + formatPercent(it)) }
+        status.diskPercent?.let { metrics.add("디스크 " + formatPercent(it)) }
+        if (metrics.isNotEmpty()) {
+            sb.append(" · ").append(metrics.joinToString(" · "))
+            sb.append("\n서버 스크립트 v").append(status.scriptVersion).append(" 응답")
+        } else {
+            sb.append("\n기본 상태 응답을 받았습니다 (지표 없음 · v1 스크립트일 수 있음)")
+        }
+        return sb.toString()
+    }
+
+    // ---------- 로그 레벨 ----------
+
+    enum class LogLevel(val label: String) { ERROR("오류"), WARN("경고"), INFO("정보"), DEBUG("디버그"), OTHER("기타") }
+
+    const val COLOR_LOG_ERROR = 0xFFFCA5A5.toInt()
+    const val COLOR_LOG_WARN = 0xFFFCD34D.toInt()
+    const val COLOR_LOG_INFO = 0xFFA7F3D0.toInt()
+    const val COLOR_LOG_DEBUG = 0xFF9FB6DA.toInt()
+    const val COLOR_LOG_OTHER = 0xFFC9F7D4.toInt()
+
+    private val LEVEL_ERROR = Regex("\\b(error|err|fatal|critical|exception|traceback|failed|failure|panic)\\b", RegexOption.IGNORE_CASE)
+    private val LEVEL_WARN = Regex("\\b(warn|warning|wrn)\\b", RegexOption.IGNORE_CASE)
+    private val LEVEL_INFO = Regex("\\b(info|notice)\\b", RegexOption.IGNORE_CASE)
+    private val LEVEL_DEBUG = Regex("\\b(debug|trace|verbose|dbg)\\b", RegexOption.IGNORE_CASE)
+
+    fun logLevel(line: String): LogLevel {
+        val text = rawLogLine(line)
+        if (text.isBlank()) return LogLevel.OTHER
+        return when {
+            LEVEL_ERROR.containsMatchIn(text) -> LogLevel.ERROR
+            LEVEL_WARN.containsMatchIn(text) -> LogLevel.WARN
+            LEVEL_INFO.containsMatchIn(text) -> LogLevel.INFO
+            LEVEL_DEBUG.containsMatchIn(text) -> LogLevel.DEBUG
+            else -> LogLevel.OTHER
+        }
+    }
+
+    fun logLevelColor(level: LogLevel): Int = when (level) {
+        LogLevel.ERROR -> COLOR_LOG_ERROR
+        LogLevel.WARN -> COLOR_LOG_WARN
+        LogLevel.INFO -> COLOR_LOG_INFO
+        LogLevel.DEBUG -> COLOR_LOG_DEBUG
+        LogLevel.OTHER -> COLOR_LOG_OTHER
+    }
+
+    fun logLevelCounts(entries: List<LogEntry>): Map<LogLevel, Int> {
+        val counts = LinkedHashMap<LogLevel, Int>()
+        for (l in LogLevel.values()) counts[l] = 0
+        for (e in entries) {
+            val lv = logLevel(e.line)
+            counts[lv] = (counts[lv] ?: 0) + 1
+        }
+        return counts
+    }
+
+    /** 로그 레벨 요약: "오류 2 · 경고 1" (0인 항목은 생략). */
+    fun logLevelSummary(entries: List<LogEntry>): String {
+        val counts = logLevelCounts(entries)
+        val parts = ArrayList<String>(3)
+        for (lv in listOf(LogLevel.ERROR, LogLevel.WARN, LogLevel.INFO)) {
+            val n = counts[lv] ?: 0
+            if (n > 0) parts.add(lv.label + " " + n)
+        }
+        return parts.joinToString(" · ")
+    }
+
+    // ---------- 서비스·Docker·엔드포인트 정렬 ----------
+
+    fun servicePriority(state: ServiceState): Int = when {
+        state.isFailed() -> 0
+        state.isRestarting() -> 1
+        state.isRunning() -> 2
+        state.isStopped() -> 3
+        else -> 4
+    }
+
+    fun sortServiceStates(states: List<ServiceState>): List<ServiceState> =
+        states.sortedWith(compareBy<ServiceState>({ servicePriority(it) }, { it.name.lowercase(Locale.US) }))
+
+    fun serviceSummary(states: List<ServiceState>): String {
+        if (states.isEmpty()) return ""
+        val failed = states.count { it.isFailed() }
+        val restarting = states.count { it.isRestarting() }
+        val running = states.count { it.isRunning() }
+        val stopped = states.count { it.isStopped() && !it.isFailed() && !it.isRestarting() }
+        val other = states.size - failed - restarting - running - stopped
+        val parts = ArrayList<String>(6)
+        parts.add("서비스 " + states.size + "개")
+        if (failed > 0) parts.add("실패 " + failed)
+        if (restarting > 0) parts.add("재시작 중 " + restarting)
+        parts.add("실행 " + running)
+        if (stopped > 0) parts.add("중지 " + stopped)
+        if (other > 0) parts.add("확인 중 " + other)
+        return parts.joinToString(" · ")
+    }
+
+    fun dockerPriority(c: DockerContainer): Int = when {
+        c.state.equals("restarting", true) || c.state.equals("dead", true) || c.state.equals("paused", true) -> 0
+        c.isRunning() -> 1
+        else -> 2
+    }
+
+    fun sortDockerContainers(list: List<DockerContainer>): List<DockerContainer> =
+        list.sortedWith(compareBy<DockerContainer>({ dockerPriority(it) }, { it.name.lowercase(Locale.US) }))
+
+    fun sortEndpoints(list: List<EndpointCheck>): List<EndpointCheck> =
+        list.sortedWith(compareBy<EndpointCheck>({ if (it.ok) 1 else 0 }, { it.name.lowercase(Locale.US) }))
+
+    // ---------- 가동률 등급 ----------
+
+    /** 가동률은 높을수록 좋으므로 사용률 임계치와 반대 기준을 씁니다. */
+    fun uptimeLevel(percent: Double): Level = when {
+        percent >= 99.0 -> Level.OK
+        percent >= 90.0 -> Level.WARN
+        else -> Level.DANGER
+    }
+
+    fun uptimeColor(percent: Double): Int = levelColor(uptimeLevel(percent))
 
     private val ANSI_CSI = Regex("\u001B\\[[0-9;?]*[A-Za-z]")
     private val ANSI_BRACKET = Regex("\\[[0-9;]+m")
@@ -249,7 +431,8 @@ object StatusLogic {
         recent: List<String>,
         instance: List<String>,
         source: String,
-        query: String
+        query: String,
+        level: LogLevel? = null
     ): List<LogEntry> {
         val q = query.trim().lowercase()
         val out = ArrayList<LogEntry>()
@@ -258,6 +441,7 @@ object StatusLogic {
                 val raw = rawLogLine(line)
                 if (raw.isBlank()) continue
                 if (q.isNotEmpty() && !raw.lowercase().contains(q)) continue
+                if (level != null && logLevel(raw) != level) continue
                 out.add(LogEntry(label, raw))
             }
         }

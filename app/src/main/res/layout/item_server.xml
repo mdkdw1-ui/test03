@@ -51,8 +51,9 @@
                     android:id="@+id/statusBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
                     android:text="● 대기"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#BFDBFE"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -107,6 +108,35 @@
                 android:textColor="#BFD4FF"
                 android:textSize="13sp" />
 
+            <!-- 연결 실패 진단 -->
+            <LinearLayout
+                android:id="@+id/diagPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/diag_bg"
+                android:orientation="vertical"
+                android:padding="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/diagTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="#FECACA"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/diagHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:lineSpacingMultiplier="1.3"
+                    android:textColor="#FBD5D5"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
             <!-- 리소스 계기판 -->
             <LinearLayout
                 android:id="@+id/metricPanel"
@@ -116,6 +146,29 @@
                 android:background="@drawable/panel_bg"
                 android:orientation="vertical"
                 android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="▍리소스 계기판"
+                        android:textColor="#DCE9FF"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/metricLegend"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/cpuRow"
@@ -146,16 +199,11 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                    <com.dsa.test03.GaugeBarView
                         android:id="@+id/cpuBar"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:max="100"
-                        app:indicatorColor="#22C55E"
-                        app:trackColor="#1B2B49"
-                        app:trackCornerRadius="6dp"
-                        app:trackThickness="9dp" />
+                        android:layout_height="18dp"
+                        android:layout_marginTop="4dp" />
 
                     <com.dsa.test03.SparklineView
                         android:id="@+id/cpuSpark"
@@ -194,16 +242,11 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                    <com.dsa.test03.GaugeBarView
                         android:id="@+id/memBar"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:max="100"
-                        app:indicatorColor="#22C55E"
-                        app:trackColor="#1B2B49"
-                        app:trackCornerRadius="6dp"
-                        app:trackThickness="9dp" />
+                        android:layout_height="18dp"
+                        android:layout_marginTop="4dp" />
 
                     <com.dsa.test03.SparklineView
                         android:id="@+id/memSpark"
@@ -242,16 +285,11 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                    <com.dsa.test03.GaugeBarView
                         android:id="@+id/diskBar"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:max="100"
-                        app:indicatorColor="#22C55E"
-                        app:trackColor="#1B2B49"
-                        app:trackCornerRadius="6dp"
-                        app:trackThickness="9dp" />
+                        android:layout_height="18dp"
+                        android:layout_marginTop="4dp" />
 
                     <com.dsa.test03.SparklineView
                         android:id="@+id/diskSpark"
@@ -338,6 +376,14 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/servicesSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="#9FB6DA"
+                android:textSize="12.5sp" />
+
+            <TextView
                 android:id="@+id/servicesText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -417,10 +463,10 @@
                 android:layout_marginTop="6dp"
                 android:background="@drawable/log_bg"
                 android:fontFamily="monospace"
-                android:lineSpacingMultiplier="1.3"
-                android:padding="12dp"
+                android:lineSpacingMultiplier="1.4"
+                android:padding="14dp"
                 android:textColor="#C9F7D4"
-                android:textSize="12.5sp" />
+                android:textSize="13sp" />
 
             <!-- 동작 버튼 -->
             <LinearLayout

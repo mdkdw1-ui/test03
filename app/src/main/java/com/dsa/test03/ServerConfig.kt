@@ -23,6 +23,14 @@ data class ServerConfig(
             return if (trimmed.startsWith("/")) trimmed else "/" + trimmed
         }
 
+        /** 편집 화면의 URL 미리보기. 주소가 비었으면 안내 문구를 돌려줍니다. */
+        fun previewUrl(host: String, portText: String, path: String): String {
+            val h = normalizeHost(host)
+            if (h.isEmpty()) return "주소를 입력하면 전체 URL이 표시됩니다"
+            val port = portText.trim().toIntOrNull()?.takeIf { it in 1..65535 }
+            return "http://" + h + (if (port != null) ":" + port else "") + normalizePath(path)
+        }
+
         /** 사용자가 http:// 를 붙여 넣어도 주소만 남깁니다. */
         fun normalizeHost(raw: String): String {
             var host = raw.trim()

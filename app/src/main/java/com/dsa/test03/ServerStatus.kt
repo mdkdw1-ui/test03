@@ -20,6 +20,12 @@ data class ServiceState(
         (sub.isBlank() || sub.equals("running", ignoreCase = true))
 
     fun isFailed(): Boolean = active.equals("failed", ignoreCase = true) || sub.equals("failed", ignoreCase = true)
+
+    fun isRestarting(): Boolean = !isFailed() && !isRunning() &&
+        (active.equals("activating", ignoreCase = true) || sub.equals("auto-restart", ignoreCase = true))
+
+    fun isStopped(): Boolean = !isFailed() && !isRestarting() &&
+        (active.equals("inactive", ignoreCase = true) || active.equals("deactivating", ignoreCase = true))
 }
 
 /** Docker 컨테이너 상태 (v2 스크립트의 docker). */
@@ -31,6 +37,9 @@ data class DockerContainer(
     val restartable: Boolean = false
 ) {
     fun isRunning(): Boolean = state.equals("running", ignoreCase = true)
+
+    fun isUnhealthy(): Boolean = state.equals("restarting", ignoreCase = true) ||
+        state.equals("dead", ignoreCase = true) || state.equals("paused", ignoreCase = true)
 }
 
 /** 열린 포트 (v2 스크립트의 ports). */

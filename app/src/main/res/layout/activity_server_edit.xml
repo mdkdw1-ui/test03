@@ -29,6 +29,18 @@
             android:textColor="#9FB6DA"
             android:textSize="14sp" />
 
+        <TextView
+            android:id="@+id/urlPreviewText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/log_bg"
+            android:fontFamily="monospace"
+            android:padding="10dp"
+            android:textColor="#A7F3D0"
+            android:textIsSelectable="true"
+            android:textSize="12.5sp" />
+
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
@@ -138,10 +150,31 @@
             android:textColor="#8FA9CF"
             android:textSize="12.5sp" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/testButton"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="연결 테스트"
+            android:textSize="14sp"
+            app:cornerRadius="14dp" />
+
+        <TextView
+            android:id="@+id/testResultText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginTop="8dp"
+            android:lineSpacingMultiplier="1.35"
+            android:textColor="#BFD4FF"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="18dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
