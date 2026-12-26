@@ -1,8 +1,9 @@
 # test03 — 오라클 서버확인
 
-오라클 클라우드 서버(`oravm1`)의 상태를 안드로이드에서 한눈에 보는 대시보드 앱 (v1.16).
+오라클 클라우드 서버(`oravm1`)의 상태를 안드로이드에서 한눈에 보는 대시보드 앱 (v1.17).
 
-## 주요 기능 (v1.16)
+## 주요 기능 (v1.17)
+- **홈 화면 위젯** (`StatusWidgetProvider`, 4×2): 마지막으로 확인한 서버 요약과 서버별 한 줄 상태(CPU·메모리·응답 시간 / 오프라인 사유)를 홈 화면에 보여 줍니다. 위젯을 탭하면 앱이 열리며 바로 다시 확인하고, 앱이 확인을 마칠 때마다 위젯을 다시 그립니다. 상태별 색(정상 초록·주의 호박·위험/오프라인 코랄·확인 중 하늘), 3대 초과는 `+N대 더`로 접습니다.
 - **실시간 리소스 계기판**: CPU·메모리·디스크 게이지 바 + 임계치(75% 주의 / 90% 위험) 눈금·범례, 스파크라인 추이(주의·위험 점선 + 마지막 값 강조)
 - **연결 실패 진단**: 시간 초과(연결/응답 구분)·연결 거부·DNS·인증(401)·경로(404)·서버 오류 등 실패 이유와 다음 확인 사항을 카드 안 진단 패널에 표시
 - **네트워크 트래픽**: 초당 수신/송신 속도(↓/↑)와 누적 전송량, 이중 스파크라인 그래프 (서버가 누적 바이트만 줘도 앱이 차이로 계산)
@@ -27,7 +28,8 @@
 - `GaugeBarView` — 임계치 눈금이 있는 Canvas 게이지 바
 - `MainActivity`, `ServerAdapter` — 대시보드·자동 폴링(완화 포함)·알림·카드 렌더링
 - `LogViewerDialog`, `HistoryDialog`, `SetupGuideActivity`, `ServerEditActivity`
+- `WidgetSnapshot` / `WidgetText` / `WidgetSnapshotCodec` — 위젯용 스냅샷·문구·색 순수 로직, `StatusWidgetProvider` — AppWidgetProvider·RemoteViews
 
 ## 빌드·검증
-- `gradle assembleDebug` 실행 시 `testDebugUnitTest` 가 함께 실행됩니다 (단위 테스트 57개).
+- `gradle assembleDebug` 실행 시 `testDebugUnitTest` 가 함께 실행됩니다 (단위 테스트 71개).
 - CI: `.github/workflows/android.yml` (변경하지 않음), 산출물 `app/build/outputs/apk/debug/app-debug.apk`.

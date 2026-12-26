@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v1.17: 홈 화면 서버 상태 위젯 -->
+    <string name="widget_title">오라클 서버확인</string>
+    <string name="widget_empty">앱에서 서버를 추가하세요</string>
+    <string name="widget_footer_default">아직 확인 전 · 탭하면 새로고침</string>
+    <string name="widget_description">서버 상태 요약을 홈 화면에서 한눈에 보고, 탭하면 앱을 열어 새로고침합니다.</string>
+</resources>

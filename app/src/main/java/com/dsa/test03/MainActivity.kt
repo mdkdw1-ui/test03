@@ -371,6 +371,16 @@ class MainActivity : AppCompatActivity() {
                 else -> 0xFF6EE7B7.toInt()
             }
         )
+        // v1.17: 홈 화면 위젯에도 지금 상태를 저장하고 다시 그립니다.
+        runCatching {
+            val snapshot = WidgetSnapshot(
+                updatedAtMs = lastUpdatedAtMs ?: 0L,
+                entries = servers.map { s ->
+                    WidgetSnapshot.entryOf(s.name, statusMap[s.id])
+                }
+            )
+            StatusWidgetProvider.publish(this, snapshot)
+        }
     }
 
     private fun openEdit(config: ServerConfig) {
